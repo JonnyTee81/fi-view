@@ -4,9 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { sankey, sankeyLinkHorizontal, SankeyGraph } from 'd3-sankey';
 import { SankeyData } from '@/lib/types/sankey';
+import { Transaction } from '@/lib/types/transactions';
+import { Category } from '@/lib/types/categories';
 
 interface Props {
   data: SankeyData;
+  transactions: Transaction[];
+  categories: Category[];
+  dateRange: { startDate: Date; endDate: Date };
   width?: number;
   height?: number;
 }
@@ -34,9 +39,10 @@ type SankeyLinkExtended = {
   y1?: number;
 };
 
-export default function SankeyDiagram({ data, width = 1200, height = 600 }: Props) {
+export default function SankeyDiagram({ data, transactions, categories, dateRange, width = 1200, height = 600 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [selectedNode, setSelectedNode] = useState<SankeyNodeExtended | null>(null);
+  const pieChartRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     if (!svgRef.current || !data.nodes.length) return;
@@ -155,8 +161,33 @@ export default function SankeyDiagram({ data, width = 1200, height = 600 }: Prop
 
   // Get related items for selected node
   const getNodeDetails = () => {
-    if (!selectedNode) return { items: [], total: 0 };
+    if (!selectedNode) return { type: 'none', items: [], total: 0, transactions: [] };
 
+    // For level 2 (categories), show transactions
+    if (selectedNode.level === 2 && selectedNode.name !== 'Savings') {
+      const filteredTxns = transactions.filter(t => {
+        const cat = categories.find(c => c.category === t.category);
+        return t.category === selectedNode.name &&
+               t.date >= dateRange.startDate &&
+               t.date <= dateRange.endDate &&
+               cat && !cat.hideFromReports;
+      });
+
+      const total = filteredTxns.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+      return {
+        type: 'transactions',
+        items: [],
+        total,
+        transactions: filteredTxns.map(t => ({
+          date: t.date,
+          description: t.description || 'No description',
+          amount: Math.abs(t.amount)
+        }))
+      };
+    }
+
+    // For level 0 and 1, show pie chart breakdown
     const items: Array<{ name: string; value: number; color: string }> = [];
 
     // Find all links where this node is either source or target
@@ -190,10 +221,61 @@ export default function SankeyDiagram({ data, width = 1200, height = 600 }: Prop
     }
 
     const total = items.reduce((sum, item) => sum + item.value, 0);
-    return { items, total };
+    return { type: 'pie', items, total, transactions: [] };
   };
 
   const nodeDetails = getNodeDetails();
+
+  // Draw pie chart when selected node is level 0 or 1
+  useEffect(() => {
+    if (!pieChartRef.current || nodeDetails.type !== 'pie' || nodeDetails.items.length === 0) {
+      if (pieChartRef.current) {
+        d3.select(pieChartRef.current).selectAll('*').remove();
+      }
+      return;
+    }
+
+    const svg = d3.select(pieChartRef.current);
+    svg.selectAll('*').remove();
+
+    const pieWidth = 300;
+    const pieHeight = 300;
+    const radius = Math.min(pieWidth, pieHeight) / 2 - 10;
+
+    const g = svg
+      .attr('width', pieWidth)
+      .attr('height', pieHeight)
+      .append('g')
+      .attr('transform', `translate(${pieWidth / 2},${pieHeight / 2})`);
+
+    const pie = d3.pie<{ name: string; value: number; color: string }>()
+      .value(d => d.value)
+      .sort(null);
+
+    const arc = d3.arc<any>()
+      .innerRadius(0)
+      .outerRadius(radius);
+
+    const arcs = g.selectAll('arc')
+      .data(pie(nodeDetails.items))
+      .enter()
+      .append('g');
+
+    arcs.append('path')
+      .attr('d', arc)
+      .attr('fill', (d: any) => d.data.color)
+      .attr('stroke', '#1a1a1a')
+      .attr('stroke-width', 2)
+      .on('mouseenter', function() {
+        d3.select(this).attr('opacity', 0.8);
+      })
+      .on('mouseleave', function() {
+        d3.select(this).attr('opacity', 1);
+      })
+      .append('title')
+      .text((d: any) => `${d.data.name}: $${d.data.value.toLocaleString()}`);
+
+  }, [nodeDetails]);
 
   if (!data.nodes.length) {
     return (
@@ -215,14 +297,16 @@ export default function SankeyDiagram({ data, width = 1200, height = 600 }: Prop
       </div>
 
       {/* Node details panel */}
-      {selectedNode && nodeDetails.items.length > 0 && (
+      {selectedNode && nodeDetails.type !== 'none' && (
         <div className="p-4 rounded-lg" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}>
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-lg font-semibold text-white">{selectedNode.name}</h3>
               <p className="text-sm text-zinc-400">
-                {nodeDetails.items.length} {nodeDetails.items.length === 1 ? 'item' : 'items'} •
-                Total: ${nodeDetails.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {nodeDetails.type === 'transactions'
+                  ? `${nodeDetails.transactions.length} ${nodeDetails.transactions.length === 1 ? 'transaction' : 'transactions'}`
+                  : `${nodeDetails.items.length} ${nodeDetails.items.length === 1 ? 'item' : 'items'}`
+                } • Total: ${nodeDetails.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
             <button
@@ -235,33 +319,66 @@ export default function SankeyDiagram({ data, width = 1200, height = 600 }: Prop
             </button>
           </div>
 
-          <div className="space-y-2">
-            {nodeDetails.items
-              .sort((a, b) => b.value - a.value)
-              .map((item, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-3 rounded-lg"
-                  style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
-                >
-                  <div className="flex items-center gap-3">
+          {/* Pie chart for level 0 and 1 */}
+          {nodeDetails.type === 'pie' && (
+            <div className="flex gap-6">
+              <div className="flex-shrink-0">
+                <svg ref={pieChartRef}></svg>
+              </div>
+              <div className="flex-1 space-y-2">
+                {nodeDetails.items
+                  .sort((a, b) => b.value - a.value)
+                  .map((item, index) => (
                     <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ background: item.color }}
-                    />
-                    <span className="text-white">{item.name}</span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-zinc-400 text-sm">
-                      {((item.value / nodeDetails.total) * 100).toFixed(1)}%
+                      key={index}
+                      className="flex items-center justify-between p-3 rounded-lg"
+                      style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ background: item.color }}
+                        />
+                        <span className="text-white">{item.name}</span>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className="text-zinc-400 text-sm">
+                          {((item.value / nodeDetails.total) * 100).toFixed(1)}%
+                        </span>
+                        <span className="text-white font-medium">
+                          ${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* Transaction list for level 2 */}
+          {nodeDetails.type === 'transactions' && (
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {nodeDetails.transactions
+                .sort((a, b) => b.date.getTime() - a.date.getTime())
+                .map((txn, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-3 rounded-lg"
+                    style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+                  >
+                    <div className="flex-1">
+                      <div className="text-white">{txn.description}</div>
+                      <div className="text-xs text-zinc-500 mt-1">
+                        {txn.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </div>
+                    </div>
+                    <span className="text-white font-medium ml-4">
+                      ${txn.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
-                    <span className="text-white font-medium">
-                      ${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
                   </div>
-                </div>
-              ))}
-          </div>
+                ))}
+            </div>
+          )}
         </div>
       )}
     </div>

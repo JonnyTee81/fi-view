@@ -5,6 +5,7 @@ import Header from '@/app/components/Layout/Header';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
 import FlowSummary from '@/app/components/Visualization/FlowSummary';
+import CategoryCallouts from '@/app/components/Visualization/CategoryCallouts';
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
 import { useCSVParser } from '@/hooks/useCSVParser';
 import { useDateRange } from '@/hooks/useDateRange';
@@ -76,33 +77,63 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Sankey Diagram with Summary */}
-          {hasData && sankeyData && (
-            <div className="card">
-              <FlowSummary data={sankeyData} dateRange={dateRange} />
-              <div className="mt-6">
-                <SankeyDiagram data={sankeyData} width={1200} height={600} />
-              </div>
-            </div>
-          )}
+          {/* Cash Flow Visualization */}
+          {hasData && sankeyData && (() => {
+            // Calculate totals
+            const totalIncome = sankeyData.nodes
+              .filter(node => node.level === 0 && node.type === 'Income')
+              .reduce((sum, node) => sum + node.value, 0);
 
-          {/* Placeholder sections for future features */}
-          {hasData && (
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="card">
-                <h3 className="text-lg font-semibold text-white mb-4">Budget Trends</h3>
-                <div className="h-48 flex items-center justify-center text-zinc-500">
-                  Coming soon
+            const totalSpending = sankeyData.links
+              .filter(link => {
+                const targetNode = sankeyData.nodes.find(n => n.id === link.target);
+                return targetNode && targetNode.level === 2;
+              })
+              .reduce((sum, link) => sum + link.value, 0);
+
+            // Format date range
+            const formatDate = (date: Date) => {
+              return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            };
+            const periodString = `${formatDate(dateRange.startDate)} - ${formatDate(dateRange.endDate)}`;
+
+            return (
+              <>
+                {/* Sticky Period Header */}
+                <div className="sticky top-0 z-10 py-3 px-6 -mx-6" style={{ background: 'var(--background)', borderBottom: '1px solid var(--border)' }}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-xl font-semibold text-white mb-1">Your Money Flow</h2>
+                      <p className="text-sm text-zinc-400">For the period of {periodString}</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="card">
-                <h3 className="text-lg font-semibold text-white mb-4">Budget Insights</h3>
-                <div className="h-48 flex items-center justify-center text-zinc-500">
-                  Coming soon
+
+                {/* Income, Spending, Net Summary */}
+                <div className="card">
+                  <FlowSummary totalIncome={totalIncome} totalSpending={totalSpending} />
                 </div>
-              </div>
-            </div>
-          )}
+
+                {/* Sankey Diagram */}
+                <div className="card">
+                  <SankeyDiagram
+                    data={sankeyData}
+                    transactions={transactions}
+                    categories={categories}
+                    dateRange={dateRange}
+                    width={1200}
+                    height={600}
+                  />
+                </div>
+
+                {/* Category Callouts */}
+                <div className="card">
+                  <h3 className="text-lg font-semibold text-white mb-4">Spending by Category</h3>
+                  <CategoryCallouts data={sankeyData} />
+                </div>
+              </>
+            );
+          })()}
         </div>
       </main>
     </div>

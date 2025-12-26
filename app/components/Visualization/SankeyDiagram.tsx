@@ -14,6 +14,7 @@ interface Props {
   dateRange: { startDate: Date; endDate: Date };
   width?: number;
   height?: number;
+  externalSelectedNode?: string | null;
 }
 
 type SankeyNodeExtended = {
@@ -39,10 +40,36 @@ type SankeyLinkExtended = {
   y1?: number;
 };
 
-export default function SankeyDiagram({ data, transactions, categories, dateRange, width = 1200, height = 600 }: Props) {
+// Generate distinct colors for pie chart categories
+const generateCategoryColors = (items: Array<{ name: string; value: number }>) => {
+  const colorPalette = [
+    '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+    '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#a855f7',
+    '#84cc16', '#f43f5e', '#0ea5e9', '#d946ef', '#eab308',
+    '#22c55e', '#f472b6', '#2dd4bf', '#fb923c', '#c084fc'
+  ];
+
+  return items.map((item, index) => ({
+    ...item,
+    color: colorPalette[index % colorPalette.length]
+  }));
+};
+
+export default function SankeyDiagram({ data, transactions, categories, dateRange, width = 1200, height = 600, externalSelectedNode }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [selectedNode, setSelectedNode] = useState<SankeyNodeExtended | null>(null);
+  const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
   const pieChartRef = useRef<SVGSVGElement>(null);
+
+  // Handle external node selection
+  useEffect(() => {
+    if (externalSelectedNode) {
+      const node = data.nodes.find(n => n.name === externalSelectedNode);
+      if (node) {
+        setSelectedNode(node as SankeyNodeExtended);
+      }
+    }
+  }, [externalSelectedNode, data.nodes]);
 
   useEffect(() => {
     if (!svgRef.current || !data.nodes.length) return;
@@ -190,7 +217,7 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
     }
 
     // For level 0 and 1, show pie chart breakdown
-    const items: Array<{ name: string; value: number; color: string }> = [];
+    const itemsWithoutColors: Array<{ name: string; value: number }> = [];
 
     // Find all links where this node is either source or target
     const outgoingLinks = data.links.filter(link => link.source === selectedNode.id);
@@ -201,10 +228,9 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       outgoingLinks.forEach(link => {
         const targetNode = data.nodes.find(n => n.id === link.target);
         if (targetNode) {
-          items.push({
+          itemsWithoutColors.push({
             name: targetNode.name,
-            value: link.value,
-            color: targetNode.color || '#64748b'
+            value: link.value
           });
         }
       });
@@ -213,14 +239,16 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       incomingLinks.forEach(link => {
         const sourceNode = data.nodes.find(n => n.id === link.source);
         if (sourceNode) {
-          items.push({
+          itemsWithoutColors.push({
             name: sourceNode.name,
-            value: link.value,
-            color: sourceNode.color || '#64748b'
+            value: link.value
           });
         }
       });
     }
+
+    // Generate distinct colors for categories
+    const items = generateCategoryColors(itemsWithoutColors);
 
     const total = items.reduce((sum, item) => sum + item.value, 0);
     return { type: 'pie', items, total, transactions: [] };
@@ -264,15 +292,18 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       .append('g');
 
     arcs.append('path')
+      .attr('class', (d: any) => `pie-slice-${d.data.name.replace(/\s+/g, '-')}`)
       .attr('d', arc)
       .attr('fill', (d: any) => d.data.color)
       .attr('stroke', '#1a1a1a')
       .attr('stroke-width', 2)
-      .on('mouseenter', function() {
+      .on('mouseenter', function(event, d: any) {
         d3.select(this).attr('opacity', 0.8);
+        setHoveredSlice(d.data.name);
       })
       .on('mouseleave', function() {
         d3.select(this).attr('opacity', 1);
+        setHoveredSlice(null);
       })
       .append('title')
       .text((d: any) => `${d.data.name}: $${d.data.value.toLocaleString()}`);
@@ -294,7 +325,7 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
         return percentage > 5 ? `${percentage}%` : ''; // Only show if slice is large enough
       });
 
-  }, [nodeDetails]);
+  }, [nodeDetails, setHoveredSlice]);
 
   if (!data.nodes.length) {
     return (
@@ -350,8 +381,24 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                   .map((item, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-3 rounded-lg"
-                      style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+                      className="flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer"
+                      style={{
+                        background: hoveredSlice === item.name ? 'var(--card-bg)' : 'var(--background)',
+                        border: hoveredSlice === item.name ? '1px solid var(--accent-green)' : '1px solid var(--border)',
+                        transform: hoveredSlice === item.name ? 'scale(1.02)' : 'scale(1)'
+                      }}
+                      onMouseEnter={() => {
+                        setHoveredSlice(item.name);
+                        // Highlight corresponding pie slice
+                        const slice = d3.select(`.pie-slice-${item.name.replace(/\s+/g, '-')}`);
+                        slice.attr('opacity', 0.8);
+                      }}
+                      onMouseLeave={() => {
+                        setHoveredSlice(null);
+                        // Reset pie slice
+                        const slice = d3.select(`.pie-slice-${item.name.replace(/\s+/g, '-')}`);
+                        slice.attr('opacity', 1);
+                      }}
                     >
                       <div className="flex items-center gap-3">
                         <div

@@ -4,9 +4,10 @@ import { SankeyData } from '@/lib/types/sankey';
 
 interface CategoryCalloutsProps {
   data: SankeyData;
+  onCategoryClick?: (groupName: string) => void;
 }
 
-export default function CategoryCallouts({ data }: CategoryCalloutsProps) {
+export default function CategoryCallouts({ data, onCategoryClick }: CategoryCalloutsProps) {
   // Calculate totals by expense group (level 1 nodes, excluding Savings)
   const groupTotals = new Map<string, number>();
   data.nodes
@@ -37,8 +38,9 @@ export default function CategoryCallouts({ data }: CategoryCalloutsProps) {
         .map(([groupName, amount]) => (
           <div
             key={groupName}
-            className="p-3 rounded-lg"
+            className="p-3 rounded-lg cursor-pointer transition-all hover:scale-105"
             style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
+            onClick={() => onCategoryClick?.(groupName)}
           >
             <div className="text-xs text-zinc-400 mb-1">{groupName}</div>
             <div className="text-lg font-semibold" style={{ color: getGroupColor(groupName) }}>

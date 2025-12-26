@@ -108,7 +108,14 @@ export function getSampleTransactions(): Transaction[] {
     { date: getDate(5), category: 'Concerts', amount: -120, description: 'Local venue - live show', account: 'Chase Sapphire' },
   ];
 
-  transactions.push(...incomeTransactions, ...expenseTransactions);
+  // Unassigned transactions (no category)
+  const unassignedTransactions = [
+    { date: getDate(15), category: '', amount: -250, description: 'ACH Transfer - Unknown', account: 'Chase Checking' },
+    { date: getDate(8), category: '', amount: -75.50, description: 'Merchant 12345', account: 'Chase Sapphire' },
+    { date: getDate(3), category: '', amount: -150, description: 'ATM Withdrawal', account: 'Chase Checking' },
+  ];
+
+  transactions.push(...incomeTransactions, ...expenseTransactions, ...unassignedTransactions);
 
   return transactions;
 }

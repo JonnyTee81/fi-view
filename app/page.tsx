@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Sidebar from '@/app/components/Layout/Sidebar';
 import Header from '@/app/components/Layout/Header';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
 import FlowSummary from '@/app/components/Visualization/FlowSummary';
 import CategoryCallouts from '@/app/components/Visualization/CategoryCallouts';
+import UnassignedTransactions from '@/app/components/Visualization/UnassignedTransactions';
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
 import { useCSVParser } from '@/hooks/useCSVParser';
 import { useDateRange } from '@/hooks/useDateRange';
@@ -16,6 +17,8 @@ import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing
 export default function Dashboard() {
   const { dateRange, setDateRange } = useDateRange();
   const [showSavings, setShowSavings] = useState(true);
+  const [selectedNodeName, setSelectedNodeName] = useState<string | null>(null);
+  const sankeyRef = useRef<HTMLDivElement>(null);
   const {
     transactions,
     categories,
@@ -32,6 +35,13 @@ export default function Dashboard() {
     setCategories(getSampleCategories());
   };
 
+  const handleCategoryClick = (groupName: string) => {
+    // Set the selected node to trigger the pie chart display
+    setSelectedNodeName(groupName);
+    // Scroll to Sankey diagram
+    sankeyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   const hasData = transactions.length > 0 && categories.length > 0;
 
   return (
@@ -39,7 +49,10 @@ export default function Dashboard() {
       <Sidebar />
 
       <main className="flex-1 overflow-y-auto">
-        <Header onLoadSampleData={handleLoadSample} />
+        <Header
+          onLoadSampleData={handleLoadSample}
+          alertComponent={hasData ? <UnassignedTransactions transactions={transactions} dateRange={dateRange} /> : null}
+        />
 
         {/* Content */}
         <div className="p-6 space-y-6">
@@ -119,11 +132,11 @@ export default function Dashboard() {
                 {/* Category Callouts */}
                 <div className="card">
                   <h3 className="text-lg font-semibold text-white mb-4">Spending by Category</h3>
-                  <CategoryCallouts data={sankeyData} />
+                  <CategoryCallouts data={sankeyData} onCategoryClick={handleCategoryClick} />
                 </div>
 
                 {/* Sankey Diagram */}
-                <div className="card">
+                <div className="card" ref={sankeyRef}>
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-semibold text-white">Cash Flow Diagram</h3>
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -144,6 +157,7 @@ export default function Dashboard() {
                     dateRange={dateRange}
                     width={1200}
                     height={600}
+                    externalSelectedNode={selectedNodeName}
                   />
                 </div>
               </>

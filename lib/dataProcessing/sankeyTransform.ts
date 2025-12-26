@@ -12,9 +12,9 @@ export function transformToSankeyData(
   dateRange: { startDate: Date; endDate: Date },
   showSavings: boolean = true
 ): SankeyData {
-  // Filter transactions by date range
+  // Filter transactions by date range and exclude those without a category
   const filteredTransactions = transactions.filter(
-    (t) => t.date >= dateRange.startDate && t.date <= dateRange.endDate
+    (t) => t.date >= dateRange.startDate && t.date <= dateRange.endDate && t.category && t.category.trim() !== ''
   );
 
   // Create category lookup map (exclude hidden categories)

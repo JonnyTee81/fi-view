@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
 import Sidebar from '@/app/components/Layout/Sidebar';
 import Header from '@/app/components/Layout/Header';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
-import SampleDataButton from '@/app/components/DataInput/SampleDataButton';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
+import FlowSummary from '@/app/components/Visualization/FlowSummary';
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
 import { useCSVParser } from '@/hooks/useCSVParser';
 import { useDateRange } from '@/hooks/useDateRange';
@@ -25,16 +24,6 @@ export default function Dashboard() {
   } = useCSVParser();
   const sankeyData = useSankeyData(transactions, categories, dateRange);
 
-  // Calculate total income for the current date range
-  const monthlyIncome = useMemo(() => {
-    return transactions
-      .filter((t) => {
-        const cat = categories.find((c) => c.category === t.category);
-        return cat?.type === 'Income' && t.date >= dateRange.startDate && t.date <= dateRange.endDate;
-      })
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [transactions, categories, dateRange]);
-
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());
     setCategories(getSampleCategories());
@@ -47,18 +36,13 @@ export default function Dashboard() {
       <Sidebar />
 
       <main className="flex-1 overflow-y-auto">
-        <Header monthlyIncome={monthlyIncome} />
+        <Header onLoadSampleData={handleLoadSample} />
 
         {/* Content */}
         <div className="p-6 space-y-6">
           {/* Date Range Controls */}
           <div className="card">
             <DateRangeSelector value={dateRange} onChange={setDateRange} />
-          </div>
-
-          {/* Sample Data Button */}
-          <div className="card">
-            <SampleDataButton onLoadSample={handleLoadSample} />
           </div>
 
           {/* CSV Upload Section */}
@@ -92,29 +76,33 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Sankey Diagram */}
-          {hasData && (
+          {/* Sankey Diagram with Summary */}
+          {hasData && sankeyData && (
             <div className="card">
-              <h2 className="text-lg font-semibold text-white mb-4">Cash Flow</h2>
-              <SankeyDiagram data={sankeyData!} width={1200} height={600} />
+              <FlowSummary data={sankeyData} dateRange={dateRange} />
+              <div className="mt-6">
+                <SankeyDiagram data={sankeyData} width={1200} height={600} />
+              </div>
             </div>
           )}
 
           {/* Placeholder sections for future features */}
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="card">
-              <h3 className="text-lg font-semibold text-white mb-4">Budget Trends</h3>
-              <div className="h-48 flex items-center justify-center text-zinc-500">
-                Coming soon
+          {hasData && (
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="card">
+                <h3 className="text-lg font-semibold text-white mb-4">Budget Trends</h3>
+                <div className="h-48 flex items-center justify-center text-zinc-500">
+                  Coming soon
+                </div>
+              </div>
+              <div className="card">
+                <h3 className="text-lg font-semibold text-white mb-4">Budget Insights</h3>
+                <div className="h-48 flex items-center justify-center text-zinc-500">
+                  Coming soon
+                </div>
               </div>
             </div>
-            <div className="card">
-              <h3 className="text-lg font-semibold text-white mb-4">Budget Insights</h3>
-              <div className="h-48 flex items-center justify-center text-zinc-500">
-                Coming soon
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       </main>
     </div>

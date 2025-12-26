@@ -50,13 +50,18 @@ export function getSampleTransactions(): Transaction[] {
     // Investments
     { date: getDate(57), category: 'Stocks', amount: -1500, description: 'Index fund purchase' },
     { date: getDate(55), category: 'Crypto', amount: -500, description: 'Bitcoin purchase' },
-    { date: getDate(52), category: '401k', amount: -1000, description: 'Retirement contribution' },
     { date: getDate(45), category: 'Real Estate', amount: -800, description: 'REIT investment' },
     { date: getDate(27), category: 'Stocks', amount: -1500, description: 'Index fund purchase' },
-    { date: getDate(25), category: '401k', amount: -1000, description: 'Retirement contribution' },
     { date: getDate(20), category: 'Crypto', amount: -450, description: 'Ethereum purchase' },
     { date: getDate(4), category: 'Stocks', amount: -1500, description: 'Index fund purchase' },
+
+    // Savings
+    { date: getDate(52), category: '401k', amount: -1000, description: 'Retirement contribution' },
+    { date: getDate(50), category: 'Emergency Fund', amount: -800, description: 'Monthly savings' },
+    { date: getDate(25), category: '401k', amount: -1000, description: 'Retirement contribution' },
+    { date: getDate(23), category: 'Emergency Fund', amount: -800, description: 'Monthly savings' },
     { date: getDate(2), category: '401k', amount: -1000, description: 'Retirement contribution' },
+    { date: getDate(1), category: 'Emergency Fund', amount: -800, description: 'Monthly savings' },
 
     // Shopping
     { date: getDate(54), category: 'Clothing', amount: -250, description: 'New work clothes' },
@@ -128,8 +133,11 @@ export function getSampleCategories(): Category[] {
     // Investments group
     { category: 'Stocks', group: 'Investments', type: 'Expense', hideFromReports: false },
     { category: 'Crypto', group: 'Investments', type: 'Expense', hideFromReports: false },
-    { category: '401k', group: 'Investments', type: 'Expense', hideFromReports: false },
     { category: 'Real Estate', group: 'Investments', type: 'Expense', hideFromReports: false },
+
+    // Savings group
+    { category: '401k', group: 'Savings', type: 'Expense', hideFromReports: false },
+    { category: 'Emergency Fund', group: 'Savings', type: 'Expense', hideFromReports: false },
 
     // Shopping group
     { category: 'Clothing', group: 'Shopping', type: 'Expense', hideFromReports: false },

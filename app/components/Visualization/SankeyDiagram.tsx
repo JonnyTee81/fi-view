@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { sankey, sankeyLinkHorizontal, SankeyGraph } from 'd3-sankey';
 import { SankeyData } from '@/lib/types/sankey';
@@ -36,6 +36,7 @@ type SankeyLinkExtended = {
 
 export default function SankeyDiagram({ data, width = 1200, height = 600 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const [selectedNode, setSelectedNode] = useState<SankeyNodeExtended | null>(null);
 
   useEffect(() => {
     if (!svgRef.current || !data.nodes.length) return;
@@ -126,7 +127,7 @@ export default function SankeyDiagram({ data, width = 1200, height = 600 }: Prop
       return `${d.name}\n$${totalValue.toLocaleString()}`;
     });
 
-    // Add node labels
+    // Add node labels (clickable)
     g.append('g')
       .attr('class', 'labels')
       .selectAll('text')
@@ -139,8 +140,60 @@ export default function SankeyDiagram({ data, width = 1200, height = 600 }: Prop
       .text((d: any) => d.name)
       .style('font-size', '12px')
       .style('fill', '#ededed')
-      .style('pointer-events', 'none');
+      .style('cursor', 'pointer')
+      .style('user-select', 'none')
+      .on('click', function(event, d: any) {
+        setSelectedNode(d);
+      })
+      .on('mouseenter', function() {
+        d3.select(this).style('fill', '#10b981').style('text-decoration', 'underline');
+      })
+      .on('mouseleave', function() {
+        d3.select(this).style('fill', '#ededed').style('text-decoration', 'none');
+      });
   }, [data, width, height]);
+
+  // Get related items for selected node
+  const getNodeDetails = () => {
+    if (!selectedNode) return { items: [], total: 0 };
+
+    const items: Array<{ name: string; value: number; color: string }> = [];
+
+    // Find all links where this node is either source or target
+    const outgoingLinks = data.links.filter(link => link.source === selectedNode.id);
+    const incomingLinks = data.links.filter(link => link.target === selectedNode.id);
+
+    if (outgoingLinks.length > 0) {
+      // Show where money flows TO from this node
+      outgoingLinks.forEach(link => {
+        const targetNode = data.nodes.find(n => n.id === link.target);
+        if (targetNode) {
+          items.push({
+            name: targetNode.name,
+            value: link.value,
+            color: targetNode.color || '#64748b'
+          });
+        }
+      });
+    } else if (incomingLinks.length > 0) {
+      // Show where money flows FROM to this node
+      incomingLinks.forEach(link => {
+        const sourceNode = data.nodes.find(n => n.id === link.source);
+        if (sourceNode) {
+          items.push({
+            name: sourceNode.name,
+            value: link.value,
+            color: sourceNode.color || '#64748b'
+          });
+        }
+      });
+    }
+
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    return { items, total };
+  };
+
+  const nodeDetails = getNodeDetails();
 
   if (!data.nodes.length) {
     return (
@@ -151,13 +204,66 @@ export default function SankeyDiagram({ data, width = 1200, height = 600 }: Prop
   }
 
   return (
-    <div className="overflow-x-auto">
-      <svg
-        ref={svgRef}
-        width={width}
-        height={height}
-        className="sankey-diagram"
-      />
+    <div className="space-y-4">
+      <div className="overflow-x-auto">
+        <svg
+          ref={svgRef}
+          width={width}
+          height={height}
+          className="sankey-diagram"
+        />
+      </div>
+
+      {/* Node details panel */}
+      {selectedNode && nodeDetails.items.length > 0 && (
+        <div className="p-4 rounded-lg" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-lg font-semibold text-white">{selectedNode.name}</h3>
+              <p className="text-sm text-zinc-400">
+                {nodeDetails.items.length} {nodeDetails.items.length === 1 ? 'item' : 'items'} •
+                Total: ${nodeDetails.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+            <button
+              onClick={() => setSelectedNode(null)}
+              className="text-zinc-400 hover:text-white transition-colors"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {nodeDetails.items
+              .sort((a, b) => b.value - a.value)
+              .map((item, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-3 rounded-lg"
+                  style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{ background: item.color }}
+                    />
+                    <span className="text-white">{item.name}</span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="text-zinc-400 text-sm">
+                      {((item.value / nodeDetails.total) * 100).toFixed(1)}%
+                    </span>
+                    <span className="text-white font-medium">
+                      ${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

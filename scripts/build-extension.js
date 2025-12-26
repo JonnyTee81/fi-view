@@ -73,6 +73,11 @@ async function buildExtension() {
       path.join(EXT_DIR, 'icons')
     );
 
+    // Fix HTML and manifest for CSP compliance
+    console.log('Fixing extension for CSP compliance...');
+    const { execSync } = require('child_process');
+    execSync('node scripts/fix-extension-for-csp.js', { stdio: 'inherit' });
+
     // Verify index.html exists
     const indexPath = path.join(EXT_DIR, 'index.html');
     if (await fs.pathExists(indexPath)) {

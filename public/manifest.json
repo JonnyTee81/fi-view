@@ -21,5 +21,8 @@
     "type": "module"
   },
   "permissions": ["tabs"],
-  "host_permissions": ["https://docs.google.com/spreadsheets/*"]
+  "host_permissions": ["https://docs.google.com/spreadsheets/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
 }

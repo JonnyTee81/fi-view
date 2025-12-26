@@ -4,7 +4,7 @@ import { SankeyData, SankeyNode, SankeyLink } from '@/lib/types/sankey';
 
 /**
  * Transform transaction and category data into Sankey diagram format
- * 3-level hierarchy: Income Sources/Expense Type → Groups → Categories
+ * 3-level hierarchy: Income Sources (left) → Groups (middle) → Categories (right)
  */
 export function transformToSankeyData(
   transactions: Transaction[],
@@ -28,12 +28,11 @@ export function transformToSankeyData(
   const links: SankeyLink[] = [];
   const nodeIds = new Set<string>();
 
-  // Aggregation maps
-  const sourceToGroupAggregation = new Map<string, number>();
-  const groupToCategoryAggregation = new Map<string, number>();
+  // Aggregation maps for 3-level flow
+  const sourceToGroupAggregation = new Map<string, number>(); // Level 0 → Level 1
+  const groupToCategoryAggregation = new Map<string, number>(); // Level 1 → Level 2
 
-  // For income: use category names as "sources" (e.g., "Primary Salary", "Side Business")
-  // For expenses: aggregate all into "Expenses" node
+  // Process transactions to build the 3-level structure
   filteredTransactions.forEach((transaction) => {
     const category = categoryMap.get(transaction.category);
     if (!category) return;
@@ -43,31 +42,22 @@ export function transformToSankeyData(
     const group = category.group;
     const cat = category.category;
 
-    // Level 0 → Level 1: Source/Type → Group
-    let sourceNode: string;
     if (type === 'Income') {
-      // For income, use individual income categories as sources
-      sourceNode = cat; // e.g., "Primary Salary", "Side Business"
-    } else {
-      // For expenses, use a single "Expenses" node (or could use groups directly)
-      // Based on mockup, it appears expenses flow from groups directly
-      // Let's use group as the first level for expenses
-      sourceNode = group; // e.g., "Taxes", "Housing"
-    }
+      // Level 0: Income source (Primary Salary, Side Business, etc.)
+      // Level 1: Skip for income (income sources flow directly to expense groups)
+      // We'll aggregate income at Level 0 and it flows to expense groups
+      const sourceKey = cat; // Income source name
 
-    // For income: Source (Primary Salary) → Group (Employment Income) → Category (Primary Salary)
-    // This creates redundancy, so let's simplify for income:
-    // Income flows: Income Source → Group → (skip redundant category level)
-
-    if (type === 'Income') {
-      // Income: Source → Group
-      const sourceGroupKey = `${sourceNode}→${group}`;
+      // For now, we'll track income sources but they'll connect to expense groups
+      // when we process the expense transactions
+      const sourceGroupKey = `${sourceKey}→${group}`;
       sourceToGroupAggregation.set(
         sourceGroupKey,
         (sourceToGroupAggregation.get(sourceGroupKey) || 0) + absAmount
       );
     } else {
-      // Expense: Group → Category
+      // Level 1: Expense Group (Bills, Investments, Shopping, etc.)
+      // Level 2: Individual Category (Gas, Electric, Crypto, etc.)
       const groupCategoryKey = `${group}→${cat}`;
       groupToCategoryAggregation.set(
         groupCategoryKey,
@@ -76,18 +66,32 @@ export function transformToSankeyData(
     }
   });
 
-  // Create nodes and links from aggregations
-
-  // Income flow: Source → Group
+  // Calculate total income by source
+  const incomeBySource = new Map<string, number>();
   sourceToGroupAggregation.forEach((value, key) => {
-    const [source, target] = key.split('→');
+    const source = key.split('→')[0];
+    incomeBySource.set(source, (incomeBySource.get(source) || 0) + value);
+  });
 
-    // Add source node (income source)
+  // Calculate total expense by group
+  const expenseByGroup = new Map<string, number>();
+  groupToCategoryAggregation.forEach((value, key) => {
+    const group = key.split('→')[0];
+    expenseByGroup.set(group, (expenseByGroup.get(group) || 0) + value);
+  });
+
+  // Calculate proportions for income → group connections
+  const totalIncome = Array.from(incomeBySource.values()).reduce((a, b) => a + b, 0);
+  const totalExpenseByGroup = Array.from(expenseByGroup.values()).reduce((a, b) => a + b, 0);
+
+  // Create Level 0 → Level 1 links (Income Sources → Expense Groups)
+  incomeBySource.forEach((incomeAmount, source) => {
+    // Add income source node (Level 0)
     if (!nodeIds.has(source)) {
       nodes.push({
         id: source,
         name: source,
-        value: 0,
+        value: incomeAmount,
         level: 0,
         type: 'Income',
         color: getColorForNode(source, 'Income'),
@@ -95,49 +99,41 @@ export function transformToSankeyData(
       nodeIds.add(source);
     }
 
-    // Add group node
-    if (!nodeIds.has(target)) {
-      nodes.push({
-        id: target,
-        name: target,
-        value: 0,
-        level: 1,
-        type: 'Income',
-        group: target,
-        color: getColorForNode(target, 'Income'),
-      });
-      nodeIds.add(target);
-    }
+    // Create links from this income source to all expense groups proportionally
+    expenseByGroup.forEach((groupExpense, group) => {
+      const proportion = incomeAmount / totalIncome;
+      const linkValue = groupExpense * proportion;
 
-    // Add link
-    links.push({ source, target, value });
+      // Add group node (Level 1)
+      if (!nodeIds.has(group)) {
+        nodes.push({
+          id: group,
+          name: group,
+          value: 0,
+          level: 1,
+          type: 'Expense',
+          group: group,
+          color: getColorForNode(group, 'Expense'),
+        });
+        nodeIds.add(group);
+      }
+
+      // Add link from income source to expense group
+      links.push({ source, target: group, value: linkValue });
+    });
   });
 
-  // Expense flow: Group → Category
+  // Create Level 1 → Level 2 links (Expense Groups → Categories)
   groupToCategoryAggregation.forEach((value, key) => {
     const [group, category] = key.split('→');
 
-    // Add group node (expense group)
-    if (!nodeIds.has(group)) {
-      nodes.push({
-        id: group,
-        name: group,
-        value: 0,
-        level: 0,
-        type: 'Expense',
-        group: group,
-        color: getColorForNode(group, 'Expense'),
-      });
-      nodeIds.add(group);
-    }
-
-    // Add category node
+    // Add category node (Level 2)
     if (!nodeIds.has(category)) {
       nodes.push({
         id: category,
         name: category,
         value: 0,
-        level: 1,
+        level: 2,
         type: 'Expense',
         group: group,
         color: getColorForNode(group, 'Expense'),
@@ -145,7 +141,7 @@ export function transformToSankeyData(
       nodeIds.add(category);
     }
 
-    // Add link
+    // Add link from group to category
     links.push({ source: group, target: category, value });
   });
 
@@ -162,24 +158,24 @@ function getColorForNode(nodeName: string, type: 'Income' | 'Expense'): string {
     const incomeColors: Record<string, string> = {
       'Primary Salary': '#059669',
       'Side Business': '#10b981',
-      'Employment Income': '#059669',
-      'Business Income': '#10b981',
-      'Other Income': '#34d399',
+      'Reimbursements': '#34d399',
     };
     return incomeColors[nodeName] || '#10b981';
   }
 
   // Expense colors - varied by group
   const expenseColors: Record<string, string> = {
-    Taxes: '#dc2626',
-    Housing: '#ea580c',
-    Savings: '#3b82f6',
-    Food: '#8b5cf6',
-    Transportation: '#6366f1',
-    Insurance: '#ec4899',
-    Healthcare: '#f59e0b',
-    Entertainment: '#14b8a6',
+    'Bills': '#6366f1', // Indigo
+    'Investments': '#3b82f6', // Blue
+    'Shopping': '#ec4899', // Pink
+    'Food & Drink': '#8b5cf6', // Purple
+    'Entertainment': '#14b8a6', // Teal
   };
+
+  // Try exact match first
+  if (expenseColors[nodeName]) {
+    return expenseColors[nodeName];
+  }
 
   // Try to match by group name (case-insensitive partial match)
   const lowerNodeName = nodeName.toLowerCase();

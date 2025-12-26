@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Sidebar from '@/app/components/Layout/Sidebar';
 import Header from '@/app/components/Layout/Header';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
@@ -14,6 +15,7 @@ import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing
 
 export default function Dashboard() {
   const { dateRange, setDateRange } = useDateRange();
+  const [showSavings, setShowSavings] = useState(true);
   const {
     transactions,
     categories,
@@ -23,7 +25,7 @@ export default function Dashboard() {
     setCategories,
     errors,
   } = useCSVParser();
-  const sankeyData = useSankeyData(transactions, categories, dateRange);
+  const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());
@@ -79,15 +81,15 @@ export default function Dashboard() {
 
           {/* Cash Flow Visualization */}
           {hasData && sankeyData && (() => {
-            // Calculate totals
+            // Calculate totals (excluding Savings)
             const totalIncome = sankeyData.nodes
-              .filter(node => node.level === 0 && node.type === 'Income')
+              .filter(node => node.level === 0 && node.type === 'Income' && node.name !== 'Savings')
               .reduce((sum, node) => sum + node.value, 0);
 
             const totalSpending = sankeyData.links
               .filter(link => {
                 const targetNode = sankeyData.nodes.find(n => n.id === link.target);
-                return targetNode && targetNode.level === 2;
+                return targetNode && targetNode.level === 2 && targetNode.name !== 'Savings';
               })
               .reduce((sum, link) => sum + link.value, 0);
 
@@ -114,8 +116,27 @@ export default function Dashboard() {
                   <FlowSummary totalIncome={totalIncome} totalSpending={totalSpending} />
                 </div>
 
+                {/* Category Callouts */}
+                <div className="card">
+                  <h3 className="text-lg font-semibold text-white mb-4">Spending by Category</h3>
+                  <CategoryCallouts data={sankeyData} />
+                </div>
+
                 {/* Sankey Diagram */}
                 <div className="card">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-white">Cash Flow Diagram</h3>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showSavings}
+                        onChange={(e) => setShowSavings(e.target.checked)}
+                        className="w-4 h-4 rounded"
+                        style={{ accentColor: 'var(--accent-green)' }}
+                      />
+                      <span className="text-sm text-zinc-300">Show Savings</span>
+                    </label>
+                  </div>
                   <SankeyDiagram
                     data={sankeyData}
                     transactions={transactions}
@@ -124,12 +145,6 @@ export default function Dashboard() {
                     width={1200}
                     height={600}
                   />
-                </div>
-
-                {/* Category Callouts */}
-                <div className="card">
-                  <h3 className="text-lg font-semibold text-white mb-4">Spending by Category</h3>
-                  <CategoryCallouts data={sankeyData} />
                 </div>
               </>
             );

@@ -9,7 +9,8 @@ import { SankeyData, SankeyNode, SankeyLink } from '@/lib/types/sankey';
 export function transformToSankeyData(
   transactions: Transaction[],
   categories: Category[],
-  dateRange: { startDate: Date; endDate: Date }
+  dateRange: { startDate: Date; endDate: Date },
+  showSavings: boolean = true
 ): SankeyData {
   // Filter transactions by date range
   const filteredTransactions = transactions.filter(
@@ -145,53 +146,55 @@ export function transformToSankeyData(
     links.push({ source: group, target: category, value });
   });
 
-  // Calculate Net and add Savings node
-  const net = totalIncome - totalExpenseByGroup;
+  // Calculate Net and add Savings node (if showSavings is true)
+  if (showSavings) {
+    const net = totalIncome - totalExpenseByGroup;
 
-  if (net > 0) {
-    // Positive net: Add Savings on the right (Level 2)
-    const savingsNodeId = 'Savings';
-    if (!nodeIds.has(savingsNodeId)) {
-      nodes.push({
-        id: savingsNodeId,
-        name: 'Savings',
-        value: 0,
-        level: 2,
-        type: 'Income', // It's a destination for positive cash flow
-        color: '#10b981',
+    if (net > 0) {
+      // Positive net: Add Savings on the right (Level 2)
+      const savingsNodeId = 'Savings';
+      if (!nodeIds.has(savingsNodeId)) {
+        nodes.push({
+          id: savingsNodeId,
+          name: 'Savings',
+          value: 0,
+          level: 2,
+          type: 'Income', // It's a destination for positive cash flow
+          color: '#10b981',
+        });
+        nodeIds.add(savingsNodeId);
+      }
+
+      // Create links from income sources to Savings proportionally
+      incomeBySource.forEach((incomeAmount, source) => {
+        const proportion = incomeAmount / totalIncome;
+        const savingsAmount = net * proportion;
+        links.push({ source, target: savingsNodeId, value: savingsAmount });
       });
-      nodeIds.add(savingsNodeId);
-    }
+    } else if (net < 0) {
+      // Negative net: Add Savings on the left (Level 0) as a source
+      const savingsNodeId = 'Savings';
+      const absNet = Math.abs(net);
 
-    // Create links from income sources to Savings proportionally
-    incomeBySource.forEach((incomeAmount, source) => {
-      const proportion = incomeAmount / totalIncome;
-      const savingsAmount = net * proportion;
-      links.push({ source, target: savingsNodeId, value: savingsAmount });
-    });
-  } else if (net < 0) {
-    // Negative net: Add Savings on the left (Level 0) as a source
-    const savingsNodeId = 'Savings';
-    const absNet = Math.abs(net);
+      if (!nodeIds.has(savingsNodeId)) {
+        nodes.push({
+          id: savingsNodeId,
+          name: 'Savings',
+          value: absNet,
+          level: 0,
+          type: 'Expense', // It's a source to cover negative cash flow
+          color: '#ef4444', // Red for drawing from savings
+        });
+        nodeIds.add(savingsNodeId);
+      }
 
-    if (!nodeIds.has(savingsNodeId)) {
-      nodes.push({
-        id: savingsNodeId,
-        name: 'Savings',
-        value: absNet,
-        level: 0,
-        type: 'Expense', // It's a source to cover negative cash flow
-        color: '#ef4444', // Red for drawing from savings
+      // Create links from Savings to expense groups proportionally
+      expenseByGroup.forEach((groupExpense, group) => {
+        const proportion = groupExpense / totalExpenseByGroup;
+        const savingsAmount = absNet * proportion;
+        links.push({ source: savingsNodeId, target: group, value: savingsAmount });
       });
-      nodeIds.add(savingsNodeId);
     }
-
-    // Create links from Savings to expense groups proportionally
-    expenseByGroup.forEach((groupExpense, group) => {
-      const proportion = groupExpense / totalExpenseByGroup;
-      const savingsAmount = absNet * proportion;
-      links.push({ source: savingsNodeId, target: group, value: savingsAmount });
-    });
   }
 
   return { nodes, links };

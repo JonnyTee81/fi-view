@@ -18,6 +18,7 @@ export function parseTransactionsCSV(csvString: string): Transaction[] {
     category: row.Category.trim(),
     amount: parseFloat(row.Amount),
     description: row.Description?.trim(),
+    account: row.Account?.trim(),
   }));
 }
 

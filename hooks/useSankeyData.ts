@@ -7,13 +7,14 @@ import { transformToSankeyData } from '@/lib/dataProcessing/sankeyTransform';
 export function useSankeyData(
   transactions: Transaction[],
   categories: Category[],
-  dateRange: DateRange
+  dateRange: DateRange,
+  showSavings: boolean = true
 ) {
   return useMemo(() => {
     if (!transactions.length || !categories.length) {
       return null;
     }
 
-    return transformToSankeyData(transactions, categories, dateRange);
-  }, [transactions, categories, dateRange]);
+    return transformToSankeyData(transactions, categories, dateRange, showSavings);
+  }, [transactions, categories, dateRange, showSavings]);
 }

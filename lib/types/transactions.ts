@@ -3,6 +3,7 @@ export interface Transaction {
   category: string;
   amount: number;
   description?: string;
+  account?: string;
 }
 
 export interface TransactionCSVRow {
@@ -10,4 +11,5 @@ export interface TransactionCSVRow {
   Category: string;
   Amount: string;
   Description?: string;
+  Account?: string;
 }

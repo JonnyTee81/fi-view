@@ -182,7 +182,9 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
         transactions: filteredTxns.map(t => ({
           date: t.date,
           description: t.description || 'No description',
-          amount: Math.abs(t.amount)
+          category: t.category,
+          amount: Math.abs(t.amount),
+          account: t.account || 'Unknown'
         }))
       };
     }
@@ -275,6 +277,23 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       .append('title')
       .text((d: any) => `${d.data.name}: $${d.data.value.toLocaleString()}`);
 
+    // Add percentage labels to pie slices
+    arcs.append('text')
+      .attr('transform', (d: any) => {
+        const [x, y] = arc.centroid(d);
+        return `translate(${x}, ${y})`;
+      })
+      .attr('text-anchor', 'middle')
+      .attr('dy', '0.35em')
+      .style('fill', 'white')
+      .style('font-size', '12px')
+      .style('font-weight', 'bold')
+      .style('pointer-events', 'none')
+      .text((d: any) => {
+        const percentage = ((d.data.value / nodeDetails.total) * 100).toFixed(0);
+        return percentage > 5 ? `${percentage}%` : ''; // Only show if slice is large enough
+      });
+
   }, [nodeDetails]);
 
   if (!data.nodes.length) {
@@ -358,23 +377,32 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
           {/* Transaction list for level 2 */}
           {nodeDetails.type === 'transactions' && (
             <div className="space-y-2 max-h-96 overflow-y-auto">
+              {/* Table header */}
+              <div className="grid grid-cols-5 gap-4 p-3 text-xs font-semibold text-zinc-400 border-b" style={{ borderColor: 'var(--border)' }}>
+                <div>Date</div>
+                <div className="col-span-2">Description</div>
+                <div>Category</div>
+                <div className="text-right">Amount</div>
+                <div>Account</div>
+              </div>
+              {/* Transaction rows */}
               {nodeDetails.transactions
                 .sort((a, b) => b.date.getTime() - a.date.getTime())
                 .map((txn, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-3 rounded-lg"
+                    className="grid grid-cols-5 gap-4 p-3 rounded-lg items-center"
                     style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
                   >
-                    <div className="flex-1">
-                      <div className="text-white">{txn.description}</div>
-                      <div className="text-xs text-zinc-500 mt-1">
-                        {txn.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                      </div>
+                    <div className="text-sm text-zinc-400">
+                      {txn.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </div>
-                    <span className="text-white font-medium ml-4">
+                    <div className="col-span-2 text-white">{txn.description}</div>
+                    <div className="text-sm text-zinc-300">{txn.category}</div>
+                    <div className="text-white font-medium text-right">
                       ${txn.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
+                    </div>
+                    <div className="text-sm text-zinc-400">{txn.account}</div>
                   </div>
                 ))}
             </div>

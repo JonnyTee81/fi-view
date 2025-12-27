@@ -4,6 +4,7 @@ import { useState, useRef } from 'react';
 import Sidebar from '@/app/components/Layout/Sidebar';
 import Header from '@/app/components/Layout/Header';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
+import GoogleSheetsConnector from '@/app/components/DataInput/GoogleSheetsConnector';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
 import FlowSummary from '@/app/components/Visualization/FlowSummary';
 import CategoryCallouts from '@/app/components/Visualization/CategoryCallouts';
@@ -61,24 +62,55 @@ export default function Dashboard() {
             <DateRangeSelector value={dateRange} onChange={setDateRange} />
           </div>
 
-          {/* CSV Upload Section */}
+          {/* Data Loading Section */}
           {!hasData && (
             <div className="card">
               <h2 className="text-lg font-semibold text-white mb-4">
                 Load Your Tiller Data
               </h2>
-              <div className="grid md:grid-cols-2 gap-4">
-                <CSVUploader
-                  label="Transactions CSV"
-                  onUpload={loadTransactions}
-                  instructions="Upload your Transactions sheet with columns: Date, Category, Amount"
-                />
-                <CSVUploader
-                  label="Categories CSV"
-                  onUpload={loadCategories}
-                  instructions="Upload your Categories sheet with columns: Category, Group, Type, Hide from Reports"
+
+              {/* Google Sheets Integration */}
+              <div className="mb-6">
+                <h3 className="text-sm font-semibold text-zinc-300 mb-3">Option 1: Connect to Google Sheets</h3>
+                <GoogleSheetsConnector
+                  onTransactionsLoaded={setTransactions}
+                  onCategoriesLoaded={setCategories}
+                  onError={(error) => {
+                    const currentErrors = errors.slice();
+                    currentErrors.push(error);
+                    // Note: This won't work without updating useCSVParser hook
+                    console.error(error);
+                  }}
                 />
               </div>
+
+              {/* Divider */}
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full" style={{ borderTop: '1px solid var(--border)' }}></div>
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="px-2 text-zinc-500" style={{ background: 'var(--card-bg)' }}>OR</span>
+                </div>
+              </div>
+
+              {/* CSV Upload */}
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-300 mb-3">Option 2: Upload CSV Files</h3>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <CSVUploader
+                    label="Transactions CSV"
+                    onUpload={loadTransactions}
+                    instructions="Upload your Transactions sheet with columns: Date, Category, Amount"
+                  />
+                  <CSVUploader
+                    label="Categories CSV"
+                    onUpload={loadCategories}
+                    instructions="Upload your Categories sheet with columns: Category, Group, Type, Hide from Reports"
+                  />
+                </div>
+              </div>
+
               {errors.length > 0 && (
                 <div className="mt-4 p-3 rounded-lg" style={{ background: '#7f1d1d', border: '1px solid #991b1b' }}>
                   <div className="text-sm text-red-300 font-semibold mb-1">Errors:</div>

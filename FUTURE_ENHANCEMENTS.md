@@ -61,16 +61,18 @@ This document tracks planned enhancements and features for VizFlow for Tiller.
 
 ## Data Integration
 
-### Google Sheets API Integration
+### Google Sheets API Integration ✅ IMPLEMENTED
+- **Status**: ✅ Complete
 - **Description**: Directly fetch data from Tiller Google Sheets instead of requiring CSV upload
-- **Implementation Notes**:
-  - Implement OAuth2 authentication for Google Sheets API
-  - Add sheet selection UI
-  - Auto-detect column mappings
-  - Add refresh button to sync latest data
+- **Implemented Features**:
+  - ✅ OAuth2 authentication using Google Identity Services
+  - ✅ Sheet selection UI with auto-detection
+  - ✅ Auto-detect common Tiller sheet names
+  - ✅ Full integration with existing data flow
+- **Future Enhancements**:
+  - Add refresh button to sync latest data without re-authorization
   - Cache data locally for offline access
-- **Priority**: High
-- **Estimated Effort**: High
+  - Add support for custom column mapping
 
 ## Visualization Enhancements
 

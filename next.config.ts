@@ -1,13 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: 'export',
-  distDir: 'out',
-  assetPrefix: '.',
+  // Use default server rendering for Vercel deployment
+  // Remove 'output: export' to enable server-side features
   images: {
     unoptimized: true,
   },
-  trailingSlash: true,
 };
 
 export default nextConfig;

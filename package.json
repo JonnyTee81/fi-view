@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:extension": "next build && node scripts/build-extension.js",
+    "build:extension": "BUILD_TARGET=extension next build && node scripts/build-extension.js",
     "start": "next start",
     "lint": "eslint"
   },

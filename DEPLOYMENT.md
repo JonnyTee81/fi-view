@@ -86,9 +86,11 @@ During deployment setup (or afterwards in Settings → Environment Variables):
 
 Vercel should auto-detect these settings:
 - **Framework Preset**: Next.js
-- **Build Command**: `npm run build` (or leave as default)
+- **Build Command**: `npm run build` (NOT `build:extension`)
 - **Output Directory**: `.next` (default)
 - **Install Command**: `npm install` (default)
+
+**Important**: Use `npm run build` for Vercel deployment. The `build:extension` command is only for building the Chrome extension.
 
 Click **"Deploy"** and wait for the build to complete.
 

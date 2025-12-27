@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
 
+const isExtension = process.env.BUILD_TARGET === 'extension';
+
 const nextConfig: NextConfig = {
-  // Use default server rendering for Vercel deployment
-  // Remove 'output: export' to enable server-side features
+  ...(isExtension && {
+    output: 'export',
+    distDir: 'out',
+  }),
   images: {
     unoptimized: true,
   },

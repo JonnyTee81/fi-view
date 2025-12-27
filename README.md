@@ -1,6 +1,10 @@
-# Tiller Budget Visualizer
+# VizFlow for Tiller
 
-A Chrome extension that visualizes Tiller budget data using interactive Sankey diagrams to show cash flow patterns across income sources and expense categories.
+A dual-mode application that visualizes Tiller budget data using interactive Sankey diagrams to show cash flow patterns across income sources and expense categories.
+
+**Available as:**
+- **Chrome Extension**: Popup extension for quick access
+- **Web App**: Deployed on Vercel for browser access
 
 ![Dashboard Preview](requirements/sankey-budget.png)
 
@@ -15,24 +19,29 @@ A Chrome extension that visualizes Tiller budget data using interactive Sankey d
 
 ## Installation
 
-### Load Unpacked Extension (Development)
+### Option 1: Chrome Extension
 
-1. **Build the Extension**:
-   ```bash
-   npm install
-   npm run build:extension
-   ```
+See [CHROME_EXTENSION_GUIDE.md](CHROME_EXTENSION_GUIDE.md) for detailed installation instructions.
 
-2. **Load in Chrome**:
-   - Open Chrome and navigate to `chrome://extensions/`
-   - Enable "Developer mode" (toggle in top right)
-   - Click "Load unpacked"
-   - Select the `extension` directory in this project
+**Quick Start:**
+```bash
+npm install
+npm run build:extension
+```
 
-3. **Use the Extension**:
-   - Navigate to any Google Sheets page
-   - Click the Tiller Budget Visualizer extension icon
-   - A new tab will open with the dashboard
+Then load the `extension/` directory in Chrome (`chrome://extensions/` → Load unpacked).
+
+### Option 2: Web App (Vercel)
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment instructions.
+
+**Quick Start:**
+```bash
+npm install
+npm run build
+```
+
+Then deploy to Vercel or run locally with `npm start`.
 
 ## Usage
 
@@ -113,15 +122,31 @@ npm install
 # Run development server (for testing in browser)
 npm run dev
 
-# Build for production (static export)
+# Build for Vercel deployment (server-side rendering)
 npm run build
 
-# Build Chrome extension
+# Build for Chrome extension (static export)
 npm run build:extension
 
 # Lint code
 npm run lint
 ```
+
+### Dual-Build System
+
+The project uses an environment-based build system that supports both deployment targets:
+
+- **`npm run build`**: Builds for Vercel with server-side rendering
+  - Output: `.next/` directory
+  - Uses Next.js dynamic rendering
+  - Deploy to Vercel or run with `npm start`
+
+- **`npm run build:extension`**: Builds for Chrome extension with static export
+  - Output: `extension/` directory
+  - Uses static HTML export (`BUILD_TARGET=extension`)
+  - Load in Chrome as unpacked extension
+
+See [next.config.ts](next.config.ts) for implementation details.
 
 ### Building for Production
 

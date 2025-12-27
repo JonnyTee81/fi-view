@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Tiller Budget Visualizer",
+  "name": "VizFlow for Tiller",
   "version": "1.0.0",
   "description": "Visualize Tiller budget data with interactive Sankey diagrams",
   "icons": {
@@ -9,20 +9,26 @@
     "128": "icons/icon128.png"
   },
   "action": {
+    "default_popup": "index.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "Tiller Budget Visualizer"
+    "default_title": "VizFlow for Tiller"
   },
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["tabs"],
-  "host_permissions": ["https://docs.google.com/spreadsheets/*"],
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://docs.google.com/spreadsheets/*",
+    "https://sheets.googleapis.com/*",
+    "https://accounts.google.com/*",
+    "https://apis.google.com/*"
+  ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+    "extension_pages": "script-src 'self' https://apis.google.com https://accounts.google.com; object-src 'self'"
   }
 }

@@ -331,8 +331,8 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       .style('font-weight', 'bold')
       .style('pointer-events', 'none')
       .text((d: any) => {
-        const percentage = ((d.data.value / nodeDetails.total) * 100).toFixed(0);
-        return percentage > 5 ? `${percentage}%` : ''; // Only show if slice is large enough
+        const percentage = (d.data.value / nodeDetails.total) * 100;
+        return percentage > 5 ? `${percentage.toFixed(0)}%` : ''; // Only show if slice is large enough
       });
 
   }, [nodeDetails, setHoveredSlice]);

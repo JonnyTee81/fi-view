@@ -161,7 +161,7 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
     });
 
     // Add node labels (clickable)
-    g.append('g')
+    const labels = g.append('g')
       .attr('class', 'labels')
       .selectAll('text')
       .data(graph.nodes)
@@ -178,12 +178,14 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       .on('click', function(event, d: any) {
         setSelectedNode(d);
       })
-      .on('mouseenter', function() {
+      .on('mouseenter', function(event, d: any) {
         d3.select(this).style('fill', '#10b981').style('text-decoration', 'underline');
       })
-      .on('mouseleave', function() {
+      .on('mouseleave', function(event, d: any) {
         d3.select(this).style('fill', '#ededed').style('text-decoration', 'none');
-      });
+      })
+      .append('title')
+      .text((d: any) => `$${d.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   }, [data, width, height]);
 
   // Get related items for selected node
@@ -297,6 +299,14 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       .attr('fill', (d: any) => d.data.color)
       .attr('stroke', '#1a1a1a')
       .attr('stroke-width', 2)
+      .style('cursor', 'pointer')
+      .on('click', function(event, d: any) {
+        // Drill down to the clicked category
+        const node = data.nodes.find(n => n.name === d.data.name);
+        if (node) {
+          setSelectedNode(node as SankeyNodeExtended);
+        }
+      })
       .on('mouseenter', function(event, d: any) {
         d3.select(this).attr('opacity', 0.8);
         setHoveredSlice(d.data.name);
@@ -387,6 +397,13 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                         border: hoveredSlice === item.name ? '1px solid var(--accent-green)' : '1px solid var(--border)',
                         transform: hoveredSlice === item.name ? 'scale(1.02)' : 'scale(1)'
                       }}
+                      onClick={() => {
+                        // Find the node for this item and select it to drill down
+                        const node = data.nodes.find(n => n.name === item.name);
+                        if (node) {
+                          setSelectedNode(node as SankeyNodeExtended);
+                        }
+                      }}
                       onMouseEnter={() => {
                         setHoveredSlice(item.name);
                         // Highlight corresponding pie slice
@@ -414,6 +431,7 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                         <span className="text-white font-medium">
                           ${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
+                        <span className="text-zinc-500 text-xs">→</span>
                       </div>
                     </div>
                   ))}

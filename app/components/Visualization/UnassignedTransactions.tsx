@@ -31,7 +31,7 @@ export default function UnassignedTransactions({ transactions, dateRange }: Unas
       <button
         onClick={() => setIsOpen(true)}
         className="px-4 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2"
-        style={{ background: '#7f1d1d', border: '1px solid #991b1b', color: 'white' }}
+        style={{ background: '#7f1d1d', border: '1px solid #991b1b', color: 'white', height: '40px' }}
         title={`${unassignedTxns.length} unassigned ${unassignedTxns.length === 1 ? 'transaction' : 'transactions'} • $${totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
         onMouseEnter={(e) => {
           e.currentTarget.style.opacity = '0.9';
@@ -40,7 +40,7 @@ export default function UnassignedTransactions({ transactions, dateRange }: Unas
           e.currentTarget.style.opacity = '1';
         }}
       >
-        <span className="text-lg">⚠️</span>
+        <span className="text-base">⚠️</span>
         <span>{unassignedTxns.length} Unassigned</span>
       </button>
 

@@ -118,11 +118,10 @@ export async function authorize(): Promise<void> {
  * Sign out the user
  */
 export function signOut() {
-  const token = window.gapi.client.getToken();
-  if (token !== null) {
-    window.google?.accounts.oauth2.revoke(token.access_token, () => {
-      window.gapi.client.setToken(null);
-    });
+  const token = window.gapi?.client?.getToken();
+  if (token !== null && token !== undefined) {
+    // Simply clear the token - revoke is not needed for client-side flow
+    window.gapi.client.setToken(null);
   }
 }
 

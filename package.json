@@ -11,13 +11,17 @@
   },
   "dependencies": {
     "@google-cloud/local-auth": "^3.0.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "d3": "^7.9.0",
     "d3-sankey": "^0.12.3",
     "googleapis": "^169.0.0",
+    "lucide-react": "^0.562.0",
     "next": "16.1.1",
     "papaparse": "^5.5.3",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

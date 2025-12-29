@@ -294,7 +294,7 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       .append('g');
 
     arcs.append('path')
-      .attr('class', (d: any) => `pie-slice-${d.data.name.replace(/\s+/g, '-')}`)
+      .attr('class', (d: any) => `pie-slice-${d.data.name.replace(/[^a-zA-Z0-9]/g, '-')}`)
       .attr('d', arc)
       .attr('fill', (d: any) => d.data.color)
       .attr('stroke', '#1a1a1a')
@@ -407,13 +407,13 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                       onMouseEnter={() => {
                         setHoveredSlice(item.name);
                         // Highlight corresponding pie slice
-                        const slice = d3.select(`.pie-slice-${item.name.replace(/\s+/g, '-')}`);
+                        const slice = d3.select(`.pie-slice-${item.name.replace(/[^a-zA-Z0-9]/g, '-')}`);
                         slice.attr('opacity', 0.8);
                       }}
                       onMouseLeave={() => {
                         setHoveredSlice(null);
                         // Reset pie slice
-                        const slice = d3.select(`.pie-slice-${item.name.replace(/\s+/g, '-')}`);
+                        const slice = d3.select(`.pie-slice-${item.name.replace(/[^a-zA-Z0-9]/g, '-')}`);
                         slice.attr('opacity', 1);
                       }}
                     >

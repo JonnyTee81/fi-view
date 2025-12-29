@@ -15,6 +15,8 @@ interface Props {
   width?: number;
   height?: number;
   externalSelectedNode?: string | null;
+  onNodeSelect?: (nodeName: string | null) => void;
+  alwaysShowDetails?: boolean;
 }
 
 type SankeyNodeExtended = {
@@ -55,11 +57,49 @@ const generateCategoryColors = (items: Array<{ name: string; value: number }>) =
   }));
 };
 
-export default function SankeyDiagram({ data, transactions, categories, dateRange, width = 1200, height = 600, externalSelectedNode }: Props) {
+export default function SankeyDiagram({ data, transactions, categories, dateRange, width = 1200, height = 600, externalSelectedNode, onNodeSelect, alwaysShowDetails = false }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [selectedNode, setSelectedNode] = useState<SankeyNodeExtended | null>(null);
   const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
+  const [dimensions, setDimensions] = useState({ width, height });
   const pieChartRef = useRef<SVGSVGElement>(null);
+
+  // Handle node selection callback
+  const handleNodeSelect = (node: SankeyNodeExtended | null) => {
+    setSelectedNode(node);
+    onNodeSelect?.(node?.name || null);
+  };
+
+  // Handle responsive sizing
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const updateDimensions = () => {
+      if (!containerRef.current) return;
+      const containerWidth = containerRef.current.offsetWidth;
+
+      // Responsive height based on screen size
+      const isMobile = window.innerWidth < 640;
+      const isTablet = window.innerWidth >= 640 && window.innerWidth < 1024;
+
+      let newHeight = height;
+      if (isMobile) {
+        newHeight = 400; // Shorter on mobile
+      } else if (isTablet) {
+        newHeight = 500;
+      }
+
+      setDimensions({
+        width: Math.min(containerWidth, width),
+        height: newHeight
+      });
+    };
+
+    updateDimensions();
+    window.addEventListener('resize', updateDimensions);
+    return () => window.removeEventListener('resize', updateDimensions);
+  }, [width, height]);
 
   // Handle external node selection
   useEffect(() => {
@@ -67,9 +107,10 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       const node = data.nodes.find(n => n.name === externalSelectedNode);
       if (node) {
         setSelectedNode(node as SankeyNodeExtended);
+        onNodeSelect?.(node.name || null);
       }
     }
-  }, [externalSelectedNode, data.nodes]);
+  }, [externalSelectedNode, data.nodes, onNodeSelect]);
 
   useEffect(() => {
     if (!svgRef.current || !data.nodes.length) return;
@@ -78,9 +119,15 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
     d3.select(svgRef.current).selectAll('*').remove();
 
     const svg = d3.select(svgRef.current);
-    const margin = { top: 10, right: 150, bottom: 10, left: 150 };
-    const innerWidth = width - margin.left - margin.right;
-    const innerHeight = height - margin.top - margin.bottom;
+
+    // Responsive margins
+    const isMobile = dimensions.width < 640;
+    const margin = isMobile
+      ? { top: 10, right: 10, bottom: 10, left: 10 }
+      : { top: 10, right: 150, bottom: 10, left: 150 };
+
+    const innerWidth = dimensions.width - margin.left - margin.right;
+    const innerHeight = dimensions.height - margin.top - margin.bottom;
 
     // Create main group with margins
     const g = svg
@@ -176,7 +223,7 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       .style('cursor', 'pointer')
       .style('user-select', 'none')
       .on('click', function(event, d: any) {
-        setSelectedNode(d);
+        handleNodeSelect(d);
       })
       .on('mouseenter', function(event, d: any) {
         d3.select(this).style('fill', '#10b981').style('text-decoration', 'underline');
@@ -186,10 +233,22 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
       })
       .append('title')
       .text((d: any) => `$${d.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-  }, [data, width, height]);
+  }, [data, dimensions]);
 
   // Get related items for selected node
   const getNodeDetails = () => {
+    // Handle special "Total Income" synthetic node
+    if (!selectedNode && externalSelectedNode === 'Total Income') {
+      const incomeNodes = data.nodes.filter(n => n.level === 0 && n.type === 'Income');
+      const itemsWithoutColors = incomeNodes.map(n => ({
+        name: n.name,
+        value: n.value
+      }));
+      const items = generateCategoryColors(itemsWithoutColors);
+      const total = items.reduce((sum, item) => sum + item.value, 0);
+      return { type: 'pie', items, total, transactions: [] };
+    }
+
     if (!selectedNode) return { type: 'none', items: [], total: 0, transactions: [] };
 
     // For level 2 (categories), show transactions
@@ -270,8 +329,11 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
     const svg = d3.select(pieChartRef.current);
     svg.selectAll('*').remove();
 
-    const pieWidth = 300;
-    const pieHeight = 300;
+    // Responsive pie chart size
+    const isMobile = window.innerWidth < 640;
+    const isTablet = window.innerWidth >= 640 && window.innerWidth < 1024;
+    const pieWidth = isMobile ? 200 : isTablet ? 250 : 300;
+    const pieHeight = isMobile ? 200 : isTablet ? 250 : 300;
     const radius = Math.min(pieWidth, pieHeight) / 2 - 10;
 
     const g = svg
@@ -304,7 +366,7 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
         // Drill down to the clicked category
         const node = data.nodes.find(n => n.name === d.data.name);
         if (node) {
-          setSelectedNode(node as SankeyNodeExtended);
+          handleNodeSelect(node as SankeyNodeExtended);
         }
       })
       .on('mouseenter', function(event, d: any) {
@@ -347,42 +409,46 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <div ref={containerRef} className="w-full">
         <svg
           ref={svgRef}
-          width={width}
-          height={height}
-          className="sankey-diagram"
+          width={dimensions.width}
+          height={dimensions.height}
+          className="sankey-diagram w-full"
         />
       </div>
 
       {/* Node details panel */}
-      {selectedNode && nodeDetails.type !== 'none' && (
-        <div className="p-4 rounded-lg" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-lg font-semibold text-white">{selectedNode.name}</h3>
-              <p className="text-sm text-zinc-400">
+      {(selectedNode || alwaysShowDetails) && nodeDetails.type !== 'none' && (
+        <div className="p-4 sm:p-6 rounded-lg bg-slate-800/30 border border-slate-700/50">
+          <div className="flex items-start sm:items-center justify-between mb-4 gap-4">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-base sm:text-lg font-semibold text-white truncate">
+                {selectedNode?.name || externalSelectedNode || 'Category Details'}
+              </h3>
+              <p className="text-xs sm:text-sm text-zinc-400">
                 {nodeDetails.type === 'transactions'
                   ? `${nodeDetails.transactions.length} ${nodeDetails.transactions.length === 1 ? 'transaction' : 'transactions'}`
                   : `${nodeDetails.items.length} ${nodeDetails.items.length === 1 ? 'item' : 'items'}`
                 } • Total: ${nodeDetails.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
-            <button
-              onClick={() => setSelectedNode(null)}
-              className="text-zinc-400 hover:text-white transition-colors"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+            {!alwaysShowDetails && (
+              <button
+                onClick={() => handleNodeSelect(null)}
+                className="flex-shrink-0 text-zinc-400 hover:text-white transition-colors p-1"
+              >
+                <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
           </div>
 
           {/* Pie chart for level 0 and 1 */}
           {nodeDetails.type === 'pie' && (
-            <div className="flex gap-6">
-              <div className="flex-shrink-0">
+            <div className="flex flex-col lg:flex-row gap-4 lg:gap-6">
+              <div className="flex-shrink-0 flex justify-center">
                 <svg ref={pieChartRef}></svg>
               </div>
               <div className="flex-1 space-y-2">
@@ -391,17 +457,17 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                   .map((item, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg transition-all cursor-pointer gap-2"
                       style={{
-                        background: hoveredSlice === item.name ? 'var(--card-bg)' : 'var(--background)',
-                        border: hoveredSlice === item.name ? '1px solid var(--accent-green)' : '1px solid var(--border)',
+                        background: hoveredSlice === item.name ? 'rgba(30, 41, 59, 0.5)' : 'rgba(15, 23, 42, 0.5)',
+                        border: hoveredSlice === item.name ? '1px solid rgb(16, 185, 129)' : '1px solid rgba(71, 85, 105, 0.5)',
                         transform: hoveredSlice === item.name ? 'scale(1.02)' : 'scale(1)'
                       }}
                       onClick={() => {
                         // Find the node for this item and select it to drill down
                         const node = data.nodes.find(n => n.name === item.name);
                         if (node) {
-                          setSelectedNode(node as SankeyNodeExtended);
+                          handleNodeSelect(node as SankeyNodeExtended);
                         }
                       }}
                       onMouseEnter={() => {
@@ -417,21 +483,21 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                         slice.attr('opacity', 1);
                       }}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-3 h-3 rounded-full"
+                          className="w-3 h-3 rounded-full flex-shrink-0"
                           style={{ background: item.color }}
                         />
-                        <span className="text-white">{item.name}</span>
+                        <span className="text-white text-sm sm:text-base truncate">{item.name}</span>
                       </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-zinc-400 text-sm">
+                      <div className="flex items-center gap-3 sm:gap-4 pl-6 sm:pl-0">
+                        <span className="text-zinc-400 text-xs sm:text-sm">
                           {((item.value / nodeDetails.total) * 100).toFixed(1)}%
                         </span>
-                        <span className="text-white font-medium">
+                        <span className="text-white font-medium text-sm sm:text-base">
                           ${item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
-                        <span className="text-zinc-500 text-xs">→</span>
+                        <span className="text-zinc-500 text-xs hidden sm:inline">→</span>
                       </div>
                     </div>
                   ))}
@@ -442,13 +508,12 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
           {/* Transaction list for level 2 */}
           {nodeDetails.type === 'transactions' && (
             <div className="space-y-2 max-h-96 overflow-y-auto">
-              {/* Table header */}
-              <div className="grid grid-cols-5 gap-4 p-3 text-xs font-semibold text-zinc-400 border-b" style={{ borderColor: 'var(--border)' }}>
+              {/* Table header - hidden on mobile */}
+              <div className="hidden sm:grid grid-cols-5 gap-4 p-3 text-xs font-semibold text-zinc-400 border-b border-slate-700/50">
                 <div>Date</div>
                 <div className="col-span-2">Description</div>
                 <div>Category</div>
                 <div className="text-right">Amount</div>
-                <div>Account</div>
               </div>
               {/* Transaction rows */}
               {nodeDetails.transactions
@@ -456,18 +521,30 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                 .map((txn, index) => (
                   <div
                     key={index}
-                    className="grid grid-cols-5 gap-4 p-3 rounded-lg items-center"
-                    style={{ background: 'var(--background)', border: '1px solid var(--border)' }}
+                    className="grid grid-cols-1 sm:grid-cols-5 gap-2 sm:gap-4 p-3 rounded-lg bg-slate-900/50 border border-slate-700/50"
                   >
-                    <div className="text-sm text-zinc-400">
+                    {/* Mobile layout */}
+                    <div className="sm:hidden space-y-1">
+                      <div className="flex justify-between items-start">
+                        <div className="text-sm text-white font-medium flex-1 pr-2">{txn.description}</div>
+                        <div className="text-white font-medium text-sm whitespace-nowrap">
+                          ${txn.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <div className="flex justify-between text-xs text-zinc-400">
+                        <span>{txn.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                        <span>{txn.category}</span>
+                      </div>
+                    </div>
+                    {/* Desktop layout */}
+                    <div className="hidden sm:block text-sm text-zinc-400">
                       {txn.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </div>
-                    <div className="col-span-2 text-white">{txn.description}</div>
-                    <div className="text-sm text-zinc-300">{txn.category}</div>
-                    <div className="text-white font-medium text-right">
+                    <div className="hidden sm:block col-span-2 text-white">{txn.description}</div>
+                    <div className="hidden sm:block text-sm text-zinc-300">{txn.category}</div>
+                    <div className="hidden sm:block text-white font-medium text-right">
                       ${txn.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
-                    <div className="text-sm text-zinc-400">{txn.account}</div>
                   </div>
                 ))}
             </div>

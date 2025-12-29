@@ -13,7 +13,7 @@ import { useSankeyData } from '@/hooks/useSankeyData';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
 import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
-import { BarChart3, Settings, TrendingUp, PieChart, Filter, AlertCircle, Menu, X, Home, Receipt, Wallet } from 'lucide-react';
+import { BarChart3, Settings, TrendingUp, PieChart, Filter, AlertCircle, Menu, X, Receipt, Wallet } from 'lucide-react';
 import Link from 'next/link';
 
 const navItems = [
@@ -26,7 +26,7 @@ export default function CashFlowPage() {
   const router = useRouter();
   const { dateRange, setDateRange } = useDateRange();
   const [showSavings, setShowSavings] = useState(true);
-  const [selectedNodeName, setSelectedNodeName] = useState<string | null>(null);
+  const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
   const { transactions, categories, setTransactions, setCategories } = useData();
@@ -280,19 +280,17 @@ export default function CashFlowPage() {
                           <span className="text-sm text-slate-300">Show Savings</span>
                         </label>
                       </div>
-                      <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
-                        <div className="min-w-[800px]">
-                          <SankeyDiagram
-                            data={sankeyData}
-                            transactions={transactions}
-                            categories={categories}
-                            dateRange={dateRange}
-                            width={1200}
-                            height={600}
-                            externalSelectedNode={selectedNodeName}
-                          />
-                        </div>
-                      </div>
+                      <SankeyDiagram
+                        data={sankeyData}
+                        transactions={transactions}
+                        categories={categories}
+                        dateRange={dateRange}
+                        width={1200}
+                        height={600}
+                        externalSelectedNode={selectedNodeName}
+                        onNodeSelect={setSelectedNodeName}
+                        alwaysShowDetails={true}
+                      />
                     </Card>
                   </>
                 );

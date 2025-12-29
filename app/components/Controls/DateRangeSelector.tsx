@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { DatePreset, DateRange } from '@/lib/types/dateRange';
 import { getDateRangeForPreset } from '@/lib/utils/dateHelpers';
+import { Button } from '@/app/components/ui/button';
 
 interface Props {
   value: DateRange;
@@ -9,6 +11,8 @@ interface Props {
 }
 
 export default function DateRangeSelector({ value, onChange }: Props) {
+  const [pendingRange, setPendingRange] = useState<DateRange>(value);
+
   const presets: { label: string; value: DatePreset }[] = [
     { label: 'Current Month', value: 'current-month' },
     { label: 'Last 30 Days', value: 'last-30-days' },
@@ -18,7 +22,14 @@ export default function DateRangeSelector({ value, onChange }: Props) {
 
   const handlePresetChange = (preset: DatePreset) => {
     const range = getDateRangeForPreset(preset);
-    onChange({ ...range, preset });
+    const newRange = { ...range, preset };
+    setPendingRange(newRange);
+    // Apply immediately for presets (including custom to switch to custom mode)
+    onChange(newRange);
+  };
+
+  const handleApplyCustomRange = () => {
+    onChange(pendingRange);
   };
 
   return (
@@ -53,13 +64,13 @@ export default function DateRangeSelector({ value, onChange }: Props) {
       </div>
 
       {value.preset === 'custom' && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <input
             type="date"
-            value={value.startDate.toISOString().split('T')[0]}
+            value={pendingRange.startDate.toISOString().split('T')[0]}
             onChange={(e) =>
-              onChange({
-                ...value,
+              setPendingRange({
+                ...pendingRange,
                 startDate: new Date(e.target.value),
               })
             }
@@ -69,16 +80,23 @@ export default function DateRangeSelector({ value, onChange }: Props) {
           <span className="text-zinc-400">to</span>
           <input
             type="date"
-            value={value.endDate.toISOString().split('T')[0]}
+            value={pendingRange.endDate.toISOString().split('T')[0]}
             onChange={(e) =>
-              onChange({
-                ...value,
+              setPendingRange({
+                ...pendingRange,
                 endDate: new Date(e.target.value),
               })
             }
             className="px-3 py-2 rounded text-white text-sm"
             style={{ background: '#27272a', border: '1px solid var(--border)' }}
           />
+          <Button
+            onClick={handleApplyCustomRange}
+            size="sm"
+            className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20"
+          >
+            Apply
+          </Button>
         </div>
       )}
     </div>

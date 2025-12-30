@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Transaction } from '@/lib/types/transactions';
 
 interface UnassignedTransactionsProps {
@@ -45,9 +46,10 @@ export default function UnassignedTransactions({ transactions, dateRange }: Unas
       </button>
 
       {/* Modal */}
-      {isOpen && (
+      {isOpen && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-24 pb-8 overflow-y-auto"
+          style={{ zIndex: 9999 }}
           onClick={() => setIsOpen(false)}
         >
           <div
@@ -111,7 +113,8 @@ export default function UnassignedTransactions({ transactions, dateRange }: Unas
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

@@ -1,0 +1,235 @@
+'use client';
+
+import { useState } from 'react';
+import { useAuth } from '@/app/contexts/AuthContext';
+import { useData } from '@/app/contexts/DataContext';
+import {
+  extractSpreadsheetId,
+  listSheets,
+  fetchSheetData,
+  parseTransactionsFromSheet,
+  parseCategoriesFromSheet,
+} from '@/lib/googleSheets/supabaseClient';
+import { Transaction } from '@/lib/types/transactions';
+import { Category } from '@/lib/types/categories';
+import { Button } from '@/app/components/ui/button';
+
+interface GoogleSheetsConnectorProps {
+  onTransactionsLoaded: (transactions: Transaction[]) => void;
+  onCategoriesLoaded: (categories: Category[]) => void;
+  onError: (error: string) => void;
+}
+
+export default function GoogleSheetsConnectorV2({
+  onTransactionsLoaded,
+  onCategoriesLoaded,
+  onError,
+}: GoogleSheetsConnectorProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [spreadsheetUrl, setSpreadsheetUrl] = useState('');
+  const [availableSheets, setAvailableSheets] = useState<{ name: string; sheetId: number }[]>([]);
+  const [selectedTransactionsSheet, setSelectedTransactionsSheet] = useState('');
+  const [selectedCategoriesSheet, setSelectedCategoriesSheet] = useState('');
+
+  const { user, signInWithGoogle } = useAuth();
+  const { saveToCache } = useData();
+
+  async function handleLoadSheets() {
+    const spreadsheetId = extractSpreadsheetId(spreadsheetUrl);
+    if (!spreadsheetId) {
+      onError('Invalid Google Sheets URL. Please enter a valid URL.');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const sheets = await listSheets(spreadsheetId);
+      setAvailableSheets(sheets);
+
+      // Auto-select sheets if they match common Tiller names
+      const transactionsSheet = sheets.find((s) =>
+        s.name.toLowerCase().includes('transaction')
+      );
+      const categoriesSheet = sheets.find((s) =>
+        s.name.toLowerCase().includes('categor')
+      );
+
+      if (transactionsSheet) setSelectedTransactionsSheet(transactionsSheet.name);
+      if (categoriesSheet) setSelectedCategoriesSheet(categoriesSheet.name);
+    } catch (err: any) {
+      console.error('Error loading sheets:', err);
+      onError(`Failed to load sheets: ${err.message}`);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleFetchData() {
+    const spreadsheetId = extractSpreadsheetId(spreadsheetUrl);
+    if (!spreadsheetId) {
+      onError('Invalid Google Sheets URL');
+      return;
+    }
+
+    if (!selectedTransactionsSheet || !selectedCategoriesSheet) {
+      onError('Please select both Transactions and Categories sheets');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+
+      // Fetch transactions
+      const transactionsData = await fetchSheetData(spreadsheetId, selectedTransactionsSheet);
+      const transactions = parseTransactionsFromSheet(transactionsData);
+      onTransactionsLoaded(transactions);
+
+      // Fetch categories
+      const categoriesData = await fetchSheetData(spreadsheetId, selectedCategoriesSheet);
+      const categories = parseCategoriesFromSheet(categoriesData);
+      onCategoriesLoaded(categories);
+
+      // Save settings and cache data if user is authenticated
+      if (user) {
+        // Get the spreadsheet name from the first sheet
+        const spreadsheetName = availableSheets[0]?.name || 'Tiller Spreadsheet';
+
+        // Save user settings
+        await fetch('/api/user-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            google_sheet_id: spreadsheetId,
+            google_sheet_name: spreadsheetName,
+          }),
+        });
+
+        // Cache the data
+        await saveToCache();
+      }
+
+    } catch (err: any) {
+      console.error('Error fetching data:', err);
+      onError(`Failed to fetch data: ${err.message}`);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  if (!user) {
+    return (
+      <div className="p-6 rounded-lg bg-slate-900/50 border border-slate-800/50 backdrop-blur-sm">
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-teal-500/10 to-purple-500/10 flex items-center justify-center mx-auto">
+            <svg className="w-8 h-8 text-teal-400" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M3.064 7.51A9.996 9.996 0 0112 2c2.695 0 4.959.99 6.69 2.605l-2.867 2.868C14.786 6.482 13.468 5.977 12 5.977c-2.605 0-4.81 1.76-5.595 4.123-.2.6-.314 1.24-.314 1.9 0 .66.114 1.3.314 1.9.786 2.364 2.99 4.123 5.595 4.123 1.345 0 2.49-.355 3.386-.955a4.6 4.6 0 001.996-3.018H12v-3.868h9.418c.118.654.182 1.336.182 2.045 0 3.046-1.09 5.61-2.982 7.35C16.964 21.105 14.7 22 12 22A9.996 9.996 0 012 12c0-1.614.386-3.14 1.064-4.49z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-white mb-2">Sign in to Connect Google Sheets</h3>
+            <p className="text-sm text-slate-400 mb-4">
+              Sign in with your Google account to access your Tiller spreadsheet
+            </p>
+          </div>
+          <Button
+            onClick={() => signInWithGoogle()}
+            className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20"
+          >
+            Sign In with Google
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Spreadsheet URL Input */}
+      <div className="p-6 rounded-lg bg-slate-900/50 border-2 border-teal-500/20 backdrop-blur-sm">
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-2 h-2 rounded-full bg-teal-400"></div>
+            <h3 className="text-base font-semibold text-white">Connected to Google</h3>
+          </div>
+          <p className="text-xs text-slate-400">Paste your Tiller Google Sheets URL below</p>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-white mb-2">
+              Tiller Spreadsheet URL
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={spreadsheetUrl}
+                onChange={(e) => setSpreadsheetUrl(e.target.value)}
+                placeholder="https://docs.google.com/spreadsheets/d/..."
+                className="flex-1 px-3 py-2 rounded bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-teal-500"
+              />
+              <Button
+                onClick={handleLoadSheets}
+                disabled={isLoading || !spreadsheetUrl}
+                className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white disabled:opacity-50"
+              >
+                {isLoading ? 'Loading...' : 'Load Sheets'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Sheet Selection */}
+          {availableSheets.length > 0 && (
+            <div className="grid md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Transactions Sheet
+                </label>
+                <select
+                  value={selectedTransactionsSheet}
+                  onChange={(e) => setSelectedTransactionsSheet(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-teal-500"
+                >
+                  <option value="">Select sheet...</option>
+                  {availableSheets.map((sheet) => (
+                    <option key={sheet.sheetId} value={sheet.name}>
+                      {sheet.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Categories Sheet
+                </label>
+                <select
+                  value={selectedCategoriesSheet}
+                  onChange={(e) => setSelectedCategoriesSheet(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-teal-500"
+                >
+                  <option value="">Select sheet...</option>
+                  {availableSheets.map((sheet) => (
+                    <option key={sheet.sheetId} value={sheet.name}>
+                      {sheet.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Fetch Data Button */}
+          {availableSheets.length > 0 && (
+            <Button
+              onClick={handleFetchData}
+              disabled={isLoading || !selectedTransactionsSheet || !selectedCategoriesSheet}
+              className="w-full bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20 disabled:opacity-50"
+            >
+              {isLoading ? 'Loading Data...' : 'Load Data from Sheets'}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

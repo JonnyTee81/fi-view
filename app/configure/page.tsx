@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
-import GoogleSheetsConnector from '@/app/components/DataInput/GoogleSheetsConnector';
+import GoogleSheetsConnectorV2 from '@/app/components/DataInput/GoogleSheetsConnectorV2';
 import { useData } from '@/app/contexts/DataContext';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
 import { parseTransactionsCSV, parseCategoriesCSV } from '@/lib/dataProcessing/csvParser';
@@ -95,7 +95,7 @@ export default function ConfigurePage() {
                   <p className="text-sm text-zinc-400">Recommended - Direct integration with your Tiller spreadsheet</p>
                 </div>
               </div>
-              <GoogleSheetsConnector
+              <GoogleSheetsConnectorV2
                 onTransactionsLoaded={(data) => {
                   setTransactions(data);
                 }}

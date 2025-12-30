@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/app/contexts/AuthContext';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
 import FlowSummary from '@/app/components/Visualization/FlowSummary';
 import CategoryCallouts from '@/app/components/Visualization/CategoryCallouts';
@@ -13,7 +14,7 @@ import { useSankeyData } from '@/hooks/useSankeyData';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
 import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
-import { BarChart3, Settings, TrendingUp, PieChart, Filter, AlertCircle, Menu, X, Receipt, Wallet } from 'lucide-react';
+import { BarChart3, Settings, TrendingUp, PieChart, Filter, AlertCircle, Menu, X, Receipt, Wallet, Info } from 'lucide-react';
 import Link from 'next/link';
 
 const navItems = [
@@ -24,6 +25,7 @@ const navItems = [
 
 export default function CashFlowPage() {
   const router = useRouter();
+  const { user, signInWithGoogle } = useAuth();
   const { dateRange, setDateRange } = useDateRange();
   const [showSavings, setShowSavings] = useState(true);
   const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
@@ -42,7 +44,16 @@ export default function CashFlowPage() {
     sankeyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
+  const handleSignIn = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      console.error('Error signing in:', error);
+    }
+  };
+
   const hasData = transactions.length > 0 && categories.length > 0;
+  const isDemo = !user && hasData;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
@@ -159,20 +170,52 @@ export default function CashFlowPage() {
               {/* Actions */}
               <div className="flex items-center gap-2 sm:gap-3">
                 {hasData && <UnassignedTransactions transactions={transactions} dateRange={dateRange} />}
-                <Link href="/configure">
-                  <Button variant="outline" size="sm" className="border-slate-700 text-slate-300 hover:bg-slate-800/50 hover:text-white">
-                    <Settings className="w-4 h-4" />
-                    <span className="hidden sm:inline">Configure</span>
+                {user && (
+                  <Link href="/configure">
+                    <Button variant="outline" size="sm" className="border-slate-700 text-slate-300 hover:bg-slate-800/50 hover:text-white">
+                      <Settings className="w-4 h-4" />
+                      <span className="hidden sm:inline">Configure</span>
+                    </Button>
+                  </Link>
+                )}
+                {!user && (
+                  <Button onClick={handleLoadSample} size="sm" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
+                    <span className="sm:hidden">Sample</span>
+                    <span className="hidden sm:inline">Load Sample Data</span>
                   </Button>
-                </Link>
-                <Button onClick={handleLoadSample} size="sm" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
-                  <span className="sm:hidden">Sample</span>
-                  <span className="hidden sm:inline">Load Sample Data</span>
-                </Button>
+                )}
               </div>
             </div>
           </div>
         </header>
+
+        {/* Demo Banner */}
+        {isDemo && (
+          <div className="border-b border-amber-900/50 bg-gradient-to-r from-amber-950/50 to-orange-950/50 backdrop-blur-sm">
+            <div className="px-4 sm:px-6 py-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <Info className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-amber-200">
+                      You're viewing demo data
+                    </p>
+                    <p className="text-xs text-amber-300/80">
+                      Sign in to connect your own Tiller spreadsheet and save your data across sessions
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  onClick={handleSignIn}
+                  size="sm"
+                  className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white shadow-lg shadow-teal-500/20 whitespace-nowrap"
+                >
+                  Sign In to Save
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Page Content */}
         <main className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">

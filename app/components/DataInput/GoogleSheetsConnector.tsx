@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/app/contexts/AuthContext';
+import { useData } from '@/app/contexts/DataContext';
 import {
   initGoogleAPI,
   initTokenClient,
@@ -33,6 +35,9 @@ export default function GoogleSheetsConnector({
   const [availableSheets, setAvailableSheets] = useState<{ name: string; sheetId: number }[]>([]);
   const [selectedTransactionsSheet, setSelectedTransactionsSheet] = useState('');
   const [selectedCategoriesSheet, setSelectedCategoriesSheet] = useState('');
+
+  const { user } = useAuth();
+  const { saveToCache } = useData();
 
   // Google Client ID - User needs to set this up
   const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
@@ -141,6 +146,25 @@ export default function GoogleSheetsConnector({
       const categoriesData = await fetchSheetData(spreadsheetId, selectedCategoriesSheet);
       const categories = parseCategoriesFromSheet(categoriesData);
       onCategoriesLoaded(categories);
+
+      // Save settings and cache data if user is authenticated
+      if (user) {
+        // Get the spreadsheet name from the first sheet
+        const spreadsheetName = availableSheets[0]?.name || 'Tiller Spreadsheet';
+
+        // Save user settings
+        await fetch('/api/user-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            google_sheet_id: spreadsheetId,
+            google_sheet_name: spreadsheetName,
+          }),
+        });
+
+        // Cache the data
+        await saveToCache();
+      }
 
     } catch (err: any) {
       console.error('Error fetching data:', err);

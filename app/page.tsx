@@ -1,11 +1,33 @@
 'use client';
 
 import Link from 'next/link';
+import { useAuth } from '@/app/contexts/AuthContext';
+import { useData } from '@/app/contexts/DataContext';
+import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/app/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
-import { ArrowRight, BarChart3, Zap, Shield, TrendingUp, PieChart, Filter } from 'lucide-react';
+import { ArrowRight, BarChart3, Zap, Shield, TrendingUp, PieChart, Filter, Loader2 } from 'lucide-react';
 
 export default function LandingPage() {
+  const { user, loading, signInWithGoogle } = useAuth();
+  const { setTransactions, setCategories } = useData();
+  const router = useRouter();
+
+  const handleViewDemo = () => {
+    setTransactions(getSampleTransactions());
+    setCategories(getSampleCategories());
+    router.push('/cash-flow');
+  };
+
+  const handleSignIn = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      console.error('Error signing in:', error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
       {/* Header */}
@@ -24,17 +46,33 @@ export default function LandingPage() {
 
             {/* CTA Buttons */}
             <div className="flex items-center gap-3">
-              <Link href="/cash-flow">
-                <Button variant="ghost" className="text-slate-300 hover:text-white hover:bg-slate-800/50">
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/configure">
-                <Button className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
-                  Get Started
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
+              {loading ? (
+                <Loader2 className="w-5 h-5 text-slate-400 animate-spin" />
+              ) : user ? (
+                <Link href="/cash-flow">
+                  <Button className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
+                    Go to Dashboard
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    className="text-slate-300 hover:text-white hover:bg-slate-800/50"
+                    onClick={handleSignIn}
+                  >
+                    Sign In with Google
+                  </Button>
+                  <Button
+                    className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20"
+                    onClick={handleSignIn}
+                  >
+                    Get Started
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -62,17 +100,33 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Link href="/configure">
-              <Button size="lg" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg">
-                Get Started Free
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </Link>
-            <Link href="/cash-flow">
-              <Button size="lg" variant="outline" className="border-slate-700 text-slate-300 hover:bg-slate-800/50 hover:text-white px-8 h-12 text-lg">
-                View Demo
-              </Button>
-            </Link>
+            {user ? (
+              <Link href="/cash-flow">
+                <Button size="lg" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg">
+                  Go to Dashboard
+                  <ArrowRight className="w-5 h-5" />
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Button
+                  size="lg"
+                  className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg"
+                  onClick={handleSignIn}
+                >
+                  Sign Up with Google
+                  <ArrowRight className="w-5 h-5" />
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="border-slate-700 text-slate-300 hover:bg-slate-800/50 hover:text-white px-8 h-12 text-lg"
+                  onClick={handleViewDemo}
+                >
+                  View Demo
+                </Button>
+              </>
+            )}
           </div>
 
           {/* Hero Image Placeholder */}
@@ -189,17 +243,33 @@ export default function LandingPage() {
               Connect your Tiller spreadsheet in seconds and start exploring your financial data like never before
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/configure">
-                <Button size="lg" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg">
-                  Get Started Now
-                  <ArrowRight className="w-5 h-5" />
-                </Button>
-              </Link>
-              <Link href="/cash-flow">
-                <Button size="lg" variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-800/50 hover:text-white px-8 h-12 text-lg">
-                  Try Sample Data
-                </Button>
-              </Link>
+              {user ? (
+                <Link href="/cash-flow">
+                  <Button size="lg" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg">
+                    Go to Dashboard
+                    <ArrowRight className="w-5 h-5" />
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Button
+                    size="lg"
+                    className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg"
+                    onClick={handleSignIn}
+                  >
+                    Sign Up with Google
+                    <ArrowRight className="w-5 h-5" />
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="border-slate-600 text-slate-300 hover:bg-slate-800/50 hover:text-white px-8 h-12 text-lg"
+                    onClick={handleViewDemo}
+                  >
+                    Try Demo
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -221,8 +291,8 @@ export default function LandingPage() {
               <Link href="/cash-flow" className="text-slate-400 hover:text-white transition-colors">
                 Dashboard
               </Link>
-              <Link href="/configure" className="text-slate-400 hover:text-white transition-colors">
-                Get Started
+              <Link href="/privacy" className="text-slate-400 hover:text-white transition-colors">
+                Privacy
               </Link>
               <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors">
                 GitHub

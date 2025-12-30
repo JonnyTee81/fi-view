@@ -433,16 +433,84 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
                 } • Total: ${nodeDetails.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
-            {!alwaysShowDetails && (
-              <button
-                onClick={() => handleNodeSelect(null)}
-                className="flex-shrink-0 text-zinc-400 hover:text-white transition-colors p-1"
-              >
-                <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {/* Go Up button - show when at Level 2 (categories) */}
+              {selectedNode && selectedNode.level === 2 && selectedNode.group && (
+                <button
+                  onClick={() => {
+                    // Navigate to parent group (Level 1)
+                    const parentNode = data.nodes.find(n => n.level === 1 && n.name === selectedNode.group);
+                    if (parentNode) {
+                      handleNodeSelect(parentNode as SankeyNodeExtended);
+                    }
+                  }}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-xs sm:text-sm text-slate-300 hover:text-white transition-colors"
+                  title={`Go up to ${selectedNode.group}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                  </svg>
+                  <span className="hidden sm:inline">Up to {selectedNode.group}</span>
+                  <span className="sm:hidden">Up</span>
+                </button>
+              )}
+              {/* Go Up button - show when at Level 1 (groups) */}
+              {selectedNode && selectedNode.level === 1 && (() => {
+                // Find parent Level 0 income source by looking at links
+                const parentLink = data.links.find(link => link.target === selectedNode.id);
+                if (parentLink) {
+                  const parentNode = data.nodes.find(n => n.id === parentLink.source);
+                  if (parentNode) {
+                    return (
+                      <button
+                        onClick={() => {
+                          handleNodeSelect(parentNode as SankeyNodeExtended);
+                        }}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-xs sm:text-sm text-slate-300 hover:text-white transition-colors"
+                        title={`Go up to ${parentNode.name}`}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                        </svg>
+                        <span className="hidden sm:inline">Up to {parentNode.name}</span>
+                        <span className="sm:hidden">Up</span>
+                      </button>
+                    );
+                  }
+                }
+                return null;
+              })()}
+              {/* Go Up button - show when at Level 0 (income sources) */}
+              {selectedNode && selectedNode.level === 0 && (
+                <button
+                  onClick={() => {
+                    // Navigate to Total Income by clearing selected node and setting external
+                    setSelectedNode(null);
+                    if (onNodeSelect) {
+                      onNodeSelect('Total Income');
+                    }
+                  }}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-xs sm:text-sm text-slate-300 hover:text-white transition-colors"
+                  title="Go up to Total Income"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                  </svg>
+                  <span className="hidden sm:inline">Up to Total Income</span>
+                  <span className="sm:hidden">Up</span>
+                </button>
+              )}
+              {!alwaysShowDetails && (
+                <button
+                  onClick={() => handleNodeSelect(null)}
+                  className="flex-shrink-0 text-zinc-400 hover:text-white transition-colors p-1"
+                >
+                  <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Pie chart for level 0 and 1 */}

@@ -17,10 +17,10 @@ export function transformToSankeyData(
     (t) => t.date >= dateRange.startDate && t.date <= dateRange.endDate && t.category && t.category.trim() !== ''
   );
 
-  // Create category lookup map (exclude hidden categories)
+  // Create category lookup map (exclude hidden categories and transfers)
   const categoryMap = new Map(
     categories
-      .filter((c) => !c.hideFromReports)
+      .filter((c) => !c.hideFromReports && c.type !== 'Transfer')
       .map((c) => [c.category, c])
   );
 
@@ -37,6 +37,9 @@ export function transformToSankeyData(
   filteredTransactions.forEach((transaction) => {
     const category = categoryMap.get(transaction.category);
     if (!category) return;
+
+    // Skip Transfer types
+    if (category.type === 'Transfer') return;
 
     const absAmount = Math.abs(transaction.amount);
     const type = category.type;

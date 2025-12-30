@@ -1,7 +1,7 @@
 export interface Category {
   category: string;
   group: string;
-  type: 'Income' | 'Expense';
+  type: 'Income' | 'Expense' | 'Transfer';
   hideFromReports: boolean;
 }
 

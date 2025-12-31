@@ -12,19 +12,10 @@ export function transformToSankeyData(
   dateRange: { startDate: Date; endDate: Date },
   showSavings: boolean = true
 ): SankeyData {
-  console.log('=== SANKEY TRANSFORM DEBUG ===');
-  console.log('Date Range:', {
-    startDate: dateRange.startDate.toLocaleDateString(),
-    endDate: dateRange.endDate.toLocaleDateString(),
-  });
-  console.log('Total transactions before filter:', transactions.length);
-
   // Filter transactions by date range and exclude those without a category
   const filteredTransactions = transactions.filter(
     (t) => t.date >= dateRange.startDate && t.date <= dateRange.endDate && t.category && t.category.trim() !== ''
   );
-
-  console.log('Filtered transactions:', filteredTransactions.length);
 
   // Create category lookup map (exclude hidden categories and transfers)
   const categoryMap = new Map(
@@ -42,11 +33,6 @@ export function transformToSankeyData(
   const sourceToGroupAggregation = new Map<string, number>(); // Level 0 → Level 1
   const groupToCategoryAggregation = new Map<string, number>(); // Level 1 → Level 2
 
-  // Track expense transactions for debugging
-  let incomeTransactionCount = 0;
-  let expenseTransactionCount = 0;
-  let expenseTransactionTotal = 0;
-
   // Process transactions to build the 3-level structure
   filteredTransactions.forEach((transaction) => {
     const category = categoryMap.get(transaction.category);
@@ -61,7 +47,6 @@ export function transformToSankeyData(
     const cat = category.category;
 
     if (type === 'Income') {
-      incomeTransactionCount++;
       // Level 0: Income source (Primary Salary, Side Business, etc.)
       // Level 1: Skip for income (income sources flow directly to expense groups)
       // We'll aggregate income at Level 0 and it flows to expense groups
@@ -77,20 +62,12 @@ export function transformToSankeyData(
     } else {
       // Level 1: Expense Group (Bills, Investments, Shopping, etc.)
       // Level 2: Individual Category (Gas, Electric, Crypto, etc.)
-      expenseTransactionCount++;
-      expenseTransactionTotal += absAmount;
       const groupCategoryKey = `${group}→${cat}`;
       groupToCategoryAggregation.set(
         groupCategoryKey,
         (groupToCategoryAggregation.get(groupCategoryKey) || 0) + absAmount
       );
     }
-  });
-
-  console.log('Transaction counts:', {
-    income: incomeTransactionCount,
-    expense: expenseTransactionCount,
-    expenseTotal: expenseTransactionTotal,
   });
 
   // Calculate total income by source
@@ -110,10 +87,6 @@ export function transformToSankeyData(
   // Calculate proportions for income → group connections
   const totalIncome = Array.from(incomeBySource.values()).reduce((a, b) => a + b, 0);
   const totalExpenseByGroup = Array.from(expenseByGroup.values()).reduce((a, b) => a + b, 0);
-
-  console.log('Total Income:', totalIncome);
-  console.log('Total Expense by Group:', totalExpenseByGroup);
-  console.log('Expense by Group breakdown:', Object.fromEntries(expenseByGroup));
 
   // Create Level 0 → Level 1 links (Income Sources → Expense Groups)
   incomeBySource.forEach((incomeAmount, source) => {

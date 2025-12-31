@@ -2,6 +2,73 @@
 
 This document tracks planned enhancements and features for VizFlow for Tiller.
 
+## Recently Completed ✅
+
+### Authentication & User Management (December 2024)
+- ✅ **Supabase Authentication**: Google OAuth integration with session management
+- ✅ **User Account Page**: Profile viewing, Google Sheets URL management, cache statistics
+- ✅ **Data Persistence**: User settings and cached data stored in PostgreSQL
+- ✅ **Privacy Controls**: Data retention policies (forever, 90 days, 30 days, manual only)
+- ✅ **Account Deletion**: Complete data removal on request
+- ✅ **Smart Authentication Flow**: Returning users auto-redirected to dashboard
+- ✅ **Privacy Policy Page**: Comprehensive privacy documentation
+- ✅ **Protected Routes**: Middleware-based route protection
+
+### Google Sheets Integration (December 2024)
+- ✅ **Direct Google Sheets Connection**: OAuth-based read access to Tiller spreadsheets
+- ✅ **Auto-Load for Returning Users**: Saved Google Sheets URL auto-populates
+- ✅ **Manual Refresh**: Sync button to pull latest data from Google Sheets
+- ✅ **Smart Configure Page UI**: Different UI for new vs returning users
+
+### Bug Fixes (December 2024)
+- ✅ **Date Range Precision**: Fixed spending calculation discrepancies between date presets
+- ✅ **Database Schema**: Added missing columns for Google Sheets URL and retention policy
+
+---
+
+## Quick Wins (High Priority)
+
+These are small improvements that can be completed quickly:
+
+### Remove Debug Logging
+- **Status**: Ready to implement
+- **Description**: Remove all console.log debug statements from production code
+- **Files to Clean**:
+  - `lib/dataProcessing/sankeyTransform.ts`
+  - `app/cash-flow/page.tsx`
+  - Any other files with debugging logs
+- **Priority**: High
+- **Estimated Effort**: 1 hour
+
+### Toast Notification System
+- **Status**: Not started
+- **Description**: Replace browser alerts with elegant toast notifications
+- **Implementation Notes**:
+  - Use a library like `react-hot-toast` or `sonner`
+  - Add toast notifications for:
+    - Successful data load from Google Sheets
+    - Settings saved successfully
+    - Cache cleared successfully
+    - Account deleted
+    - Error messages (replace console.error and alert)
+  - Match dark theme design
+- **Priority**: High
+- **Estimated Effort**: 2-3 hours
+
+### Improve Loading States
+- **Status**: Not started
+- **Description**: Add skeleton loaders and better loading indicators throughout the app
+- **Implementation Notes**:
+  - Replace generic "Loading..." text with skeleton screens
+  - Add progress indicators for Google Sheets data fetching
+  - Show loading state on Account page when fetching settings
+  - Add loading state to Sankey diagram while processing data
+  - Use shimmer effects for better UX
+- **Priority**: High
+- **Estimated Effort**: 3-4 hours
+
+---
+
 ## Comparison & Analytics
 
 ### Period-over-Period Comparison
@@ -61,18 +128,19 @@ This document tracks planned enhancements and features for VizFlow for Tiller.
 
 ## Data Integration
 
-### Google Sheets API Integration ✅ IMPLEMENTED
-- **Status**: ✅ Complete
+### Google Sheets API Integration ✅ COMPLETED
+- **Status**: ✅ Complete (December 2024)
 - **Description**: Directly fetch data from Tiller Google Sheets instead of requiring CSV upload
 - **Implemented Features**:
-  - ✅ OAuth2 authentication using Google Identity Services
-  - ✅ Sheet selection UI with auto-detection
-  - ✅ Auto-detect common Tiller sheet names
+  - ✅ OAuth2 authentication via Supabase Auth with provider tokens
+  - ✅ Auto-load saved Google Sheets URL for returning users
+  - ✅ Manual refresh button to sync latest data
+  - ✅ Cache data in Supabase PostgreSQL for offline access
   - ✅ Full integration with existing data flow
-- **Future Enhancements**:
-  - Add refresh button to sync latest data without re-authorization
-  - Cache data locally for offline access
-  - Add support for custom column mapping
+- **Potential Future Enhancements**:
+  - Add support for custom column mapping (for non-Tiller sheets)
+  - Auto-refresh on a schedule (daily, weekly)
+  - Multi-sheet support (multiple Tiller accounts)
 
 ## Visualization Enhancements
 
@@ -97,38 +165,89 @@ This document tracks planned enhancements and features for VizFlow for Tiller.
 
 ## Performance
 
-### Data Caching
-- **Description**: Implement client-side caching to improve performance with large datasets
+### Data Caching ✅ COMPLETED
+- **Status**: ✅ Complete (December 2024)
+- **Description**: Server-side caching in Supabase PostgreSQL for faster loading
+- **Implemented Features**:
+  - ✅ Cached transactions and categories in database
+  - ✅ User-configurable retention policies
+  - ✅ Auto-load cached data for returning users
+- **Potential Future Enhancements**:
+  - Client-side caching with service workers for true offline access
+  - Cache processed Sankey data (not just raw transactions)
+  - Implement incremental data updates (only sync new transactions)
+
+### Query Optimization
+- **Status**: Not started
+- **Description**: Optimize database queries and data processing for large datasets
 - **Implementation Notes**:
-  - Cache processed Sankey data
-  - Use service workers for offline access
-  - Implement incremental data updates
-- **Priority**: Low
+  - Add database indexes for common query patterns
+  - Implement pagination for transaction lists
+  - Lazy load Sankey data only when needed
+  - Use React.memo and useMemo more aggressively
+- **Priority**: Medium
 - **Estimated Effort**: Medium
+
+---
+
+## Implementation Roadmap
+
+### Phase 1: Quick Wins (1-2 days)
+1. Remove debug logging
+2. Add toast notification system
+3. Improve loading states
+
+### Phase 2: Analytics & Insights (1-2 weeks)
+1. Period-over-period comparison
+2. Additional chart types (trends, budget vs actual)
+3. Interactive drill-down into transaction details
+
+### Phase 3: UX Enhancements (1 week)
+1. Dark/light mode toggle
+2. Print-friendly view and PDF export
+3. Complete interactive node selection implementation
+
+### Phase 4: Advanced Features (2-3 weeks)
+1. Unassigned transactions management with in-app categorization
+2. Export capabilities (PNG, CSV, PDF)
+3. Custom column mapping for non-Tiller sheets
+
+### Phase 5: Performance & Scale (1 week)
+1. Query optimization for large datasets
+2. Client-side caching with service workers
+3. Incremental data updates
 
 ---
 
 ## Implementation Priority
 
-1. **High Priority**
-   - Period-over-Period Comparison
-   - Google Sheets API Integration
+### Immediate (This Week)
+- ✅ **DONE**: Authentication, user management, Google Sheets integration, privacy controls
+- 🔨 **IN PROGRESS**: Quick wins (debug logging, toast notifications, loading states)
 
-2. **Medium Priority**
-   - Dark Mode / Light Mode Toggle
-   - Print-Friendly View
-   - Unassigned Transactions Management
-   - Additional Chart Types
-   - Export Capabilities
+### High Priority (Next 2 Weeks)
+- Period-over-Period Comparison
+- Toast Notification System
+- Improved Loading States
 
-3. **Low Priority**
-   - Interactive Node Selection (complete implementation)
-   - Data Caching
+### Medium Priority (Next Month)
+- Dark Mode / Light Mode Toggle
+- Print-Friendly View
+- Additional Chart Types
+- Export Capabilities
+
+### Low Priority (Future)
+- Interactive Node Selection (complete implementation)
+- Unassigned Transactions Management
+- Query Optimization
+- Multi-sheet support
 
 ---
 
 ## Notes
 
-- All enhancements should maintain backward compatibility with CSV upload workflow
+- All enhancements should maintain clean, maintainable code
 - Consider user feedback and usage analytics to reprioritize features
 - Ensure all new features work well on both desktop and mobile devices
+- Keep security and privacy as top priorities
+- Test thoroughly before deploying to production

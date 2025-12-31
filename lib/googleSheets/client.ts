@@ -160,14 +160,6 @@ export async function fetchSheetData(
     });
 
     const data = response.result.values || [];
-    console.log(`Fetched ${data.length} rows from sheet "${sheetName}"`);
-    if (data.length > 0) {
-      console.log('First row (headers):', data[0]);
-      if (data.length > 1) {
-        console.log('Sample data row:', data[1]);
-      }
-    }
-
     return data;
   } catch (err: any) {
     console.error('Error fetching sheet data:', err);
@@ -240,7 +232,6 @@ export function parseTransactionsFromSheet(data: any[][]): Transaction[] {
     });
   }
 
-  console.log(`Parsed ${transactions.length} transactions from ${data.length - 1} rows`);
   return transactions;
 }
 

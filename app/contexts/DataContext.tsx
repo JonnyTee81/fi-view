@@ -93,9 +93,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // Get user's saved Google Sheet settings
       const response = await fetch('/api/user-settings');
 
-      // Temporarily skip cache and settings check during OAuth debugging
       if (!response.ok) {
-        console.log('Cannot load user settings, skipping auto-load');
         setLoading(false);
         return;
       }
@@ -103,7 +101,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const { data: settings } = await response.json();
 
       if (!settings?.google_sheet_id) {
-        console.log('No Google Sheet configured yet');
         setLoading(false);
         return;
       }
@@ -120,7 +117,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       );
 
       if (!transactionsSheet || !categoriesSheet) {
-        console.log('Could not find required sheets');
         setLoading(false);
         return;
       }
@@ -140,8 +136,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // Cache the fresh data
       await saveToCache();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      console.log('Error loading from Google Sheets:', errorMessage);
+      // Silently fail - user can try manual load if needed
     } finally {
       setLoading(false);
     }

@@ -1,80 +1,130 @@
 # VizFlow for Tiller
 
-A dual-mode application that visualizes Tiller budget data using interactive Sankey diagrams to show cash flow patterns across income sources and expense categories.
+A web application that visualizes Tiller budget data using interactive Sankey diagrams to show cash flow patterns across income sources and expense categories.
 
-**Available as:**
-- **Chrome Extension**: Popup extension for quick access
-- **Web App**: Deployed on Vercel for browser access
+**Deployed at:** [Vercel](https://vercel.com) (or your custom domain)
 
 ![Dashboard Preview](requirements/sankey-budget.png)
 
 ## Features
 
-- **Interactive Sankey Diagrams**: Visualize money flow from income sources through expense categories
-- **CSV Data Import**: Paste or upload your Tiller transaction and category data
-- **Sample Data**: Try the visualizer with pre-loaded demo data
+### Core Functionality
+- **Interactive Sankey Diagrams**: Visualize money flow from income sources through expense categories with 3-level hierarchy
+- **Google Sheets Integration**: Direct OAuth connection to your Tiller spreadsheet
+- **Sample Data Demo**: Try the visualizer without signing in
 - **Date Range Filtering**: View data for current month, last 30 days, last 3 months, or custom ranges
 - **Dark Theme**: Modern, clean UI optimized for extended viewing
-- **Chrome Extension**: Opens in a new tab when viewing Google Sheets
 
-## Installation
+### User Management
+- **Google OAuth Authentication**: Secure sign-in with your Google account
+- **Data Persistence**: Your Google Sheets connection and preferences are saved
+- **User Account Page**: View profile, manage Google Sheets URL, configure data retention
+- **Privacy Controls**: Choose how long cached data is retained (forever, 90 days, 30 days, or manual only)
+- **Account Deletion**: Permanently delete your account and all cached data
 
-### Option 1: Chrome Extension
+## Installation & Setup
 
-See [CHROME_EXTENSION_GUIDE.md](CHROME_EXTENSION_GUIDE.md) for detailed installation instructions.
+### Prerequisites
 
-**Quick Start:**
-```bash
-npm install
-npm run build:extension
+1. **Supabase Project**: Create a free account at [supabase.com](https://supabase.com)
+2. **Google Cloud Project**: Set up OAuth credentials for Google Sheets API
+3. **Node.js**: Version 20+ required
+
+### Environment Variables
+
+Create a `.env.local` file in the root directory:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://[project-id].supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=[anon-key]
+SUPABASE_SERVICE_ROLE_KEY=[service-role-key]
 ```
 
-Then load the `extension/` directory in Chrome (`chrome://extensions/` → Load unpacked).
+### Database Setup
 
-### Option 2: Web App (Vercel)
+Run the SQL schema in your Supabase project:
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment instructions.
-
-**Quick Start:**
 ```bash
+# Located in: /supabase/schema.sql
+# Run via Supabase Dashboard → SQL Editor
+```
+
+This creates:
+- `user_settings` table (Google Sheets URL, preferences, retention policy)
+- `cached_transactions` table (offline access to transaction data)
+- `cached_categories` table (offline access to category data)
+- Row Level Security (RLS) policies for data isolation
+
+### Local Development
+
+```bash
+# Install dependencies
 npm install
+
+# Run development server
+npm run dev
+
+# Build for production
 npm run build
+
+# Start production server
+npm start
 ```
 
-Then deploy to Vercel or run locally with `npm start`.
+### Deployment to Vercel
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment instructions.
+
+**Quick Deploy:**
+```bash
+vercel --prod
+```
+
+Make sure to add environment variables in Vercel dashboard.
 
 ## Usage
 
-### Using Sample Data
+### First-Time User Flow
 
-1. Click "Load Sample Data" button to populate the visualizer with demo data
-2. Explore the interactive Sankey diagram showing income and expense flows
-3. Try different date range filters to see how the visualization updates
+1. **Visit Homepage**: See the demo and value proposition
+2. **Sign In with Google**: Authenticate using your Google account
+3. **Connect Google Sheet**:
+   - Paste your Tiller Google Sheets URL
+   - Grant read-only access via OAuth
+   - App auto-loads your Transactions and Categories sheets
+4. **View Dashboard**: Interactive Sankey diagram displays your cash flow
 
-### Using Your Tiller Data
+### Returning User Flow
 
-1. **Export from Tiller**:
-   - Open your Tiller Google Sheet
-   - Export your **Transactions** sheet as CSV:
-     - Required columns: `Date`, `Category`, `Amount`
-     - Optional: `Description`
-   - Export your **Categories** sheet as CSV:
-     - Required columns: `Category`, `Group`, `Type`
-     - Optional: `Hide from Reports`
+1. **Sign In**: Use Google OAuth to authenticate
+2. **Auto-Load Data**: Your saved Google Sheets connection loads automatically
+3. **Explore Dashboard**: View up-to-date visualizations
+4. **Manual Refresh**: Click sync button to pull latest data from Google Sheets
 
-2. **Import to Visualizer**:
-   - Click the extension icon while viewing your Tiller sheet
-   - Paste or upload your Transactions CSV
-   - Paste or upload your Categories CSV
-   - The Sankey diagram will automatically generate
+### Demo Mode (No Sign-In)
+
+1. **Click "View Demo"** on homepage
+2. **Explore Sample Data**: Interactive dashboard with pre-loaded demo data
+3. **Try Features**: Date filters, spending breakdown, Sankey interactions
+4. **Sign In Banner**: Prompts you to connect your own data
 
 ### Date Range Controls
 
 Use the date range selector to filter transactions:
-- **Current Month**: Shows current month transactions
+- **Current Month**: Shows current month transactions (midnight to end of day)
 - **Last 30 Days**: Rolling 30-day window
 - **Last 3 Months**: Last quarter view
 - **Custom Range**: Pick specific start and end dates
+
+### Account Management
+
+Navigate to **Account** page to:
+- View profile information (from Google)
+- Edit Google Sheets URL
+- View cache statistics (transaction/category counts)
+- Configure data retention policy (forever, 90 days, 30 days, manual)
+- Clear cached data
+- Delete account and all data
 
 ## Development
 
@@ -84,34 +134,52 @@ Use the date range selector to filter transactions:
 fi-view/
 ├── app/                          # Next.js App Router
 │   ├── components/
-│   │   ├── DataInput/           # CSV upload/paste components
-│   │   ├── Layout/              # Sidebar and header
+│   │   ├── DataInput/           # Google Sheets connector, CSV fallback
+│   │   ├── Layout/              # Sidebar, header, user menu
 │   │   ├── Visualization/       # Sankey diagram (D3.js)
 │   │   └── Controls/            # Date range selector
-│   ├── page.tsx                 # Main dashboard
-│   ├── layout.tsx               # Root layout
+│   ├── contexts/
+│   │   ├── AuthContext.tsx      # Supabase authentication state
+│   │   └── DataContext.tsx      # Transaction & category data management
+│   ├── api/
+│   │   ├── user-settings/       # User preferences CRUD
+│   │   ├── cache-data/          # Transaction/category caching
+│   │   └── google-sheets/       # Google Sheets data fetching
+│   ├── auth/callback/           # OAuth callback handler
+│   ├── cash-flow/               # Main dashboard page
+│   ├── configure/               # Google Sheets connection setup
+│   ├── account/                 # User account management
+│   ├── privacy/                 # Privacy policy page
+│   ├── page.tsx                 # Homepage
+│   ├── layout.tsx               # Root layout with providers
 │   └── globals.css              # Dark theme styles
 ├── lib/
 │   ├── types/                   # TypeScript interfaces
-│   ├── dataProcessing/          # CSV parsing, validation, transformation
-│   └── utils/                   # Date helpers, formatters
-├── hooks/                        # React custom hooks
-├── public/
-│   ├── manifest.json            # Chrome extension manifest
-│   ├── background.js            # Extension service worker
-│   └── icons/                   # Extension icons
-├── scripts/
-│   └── build-extension.js       # Build automation
-└── extension/                    # Build output (gitignored)
+│   ├── dataProcessing/          # Transformation, validation
+│   ├── utils/                   # Date helpers, formatters
+│   ├── supabase/
+│   │   ├── client.ts            # Client-side Supabase client
+│   │   └── server.ts            # Server-side Supabase client
+│   └── googleSheets/
+│       └── api.ts               # Google Sheets API wrapper
+├── hooks/                        # React custom hooks (useDateRange, useSankeyData)
+├── supabase/
+│   ├── schema.sql               # Database schema
+│   └── migrations/              # Database migrations
+├── middleware.ts                 # Route protection
+└── public/                       # Static assets
 ```
 
 ### Tech Stack
 
-- **Framework**: Next.js 16.1.1 (static export mode)
+- **Framework**: Next.js 16.1.1 with App Router
 - **UI**: React 19, TypeScript 5, Tailwind CSS 4
+- **Authentication**: Supabase Auth with Google OAuth
+- **Database**: Supabase PostgreSQL with Row Level Security (RLS)
+- **Data Integration**: Google Sheets API v4 (read-only with OAuth)
 - **Visualization**: D3.js + d3-sankey
-- **Data Processing**: PapaParse (CSV parsing)
-- **Build**: Custom Node.js build script
+- **Data Processing**: Custom parsers for Google Sheets data
+- **Deployment**: Vercel (serverless functions + static assets)
 
 ### Development Commands
 
@@ -119,66 +187,71 @@ fi-view/
 # Install dependencies
 npm install
 
-# Run development server (for testing in browser)
+# Run development server
 npm run dev
 
-# Build for Vercel deployment (server-side rendering)
+# Build for production
 npm run build
 
-# Build for Chrome extension (static export)
-npm run build:extension
+# Start production server locally
+npm start
 
 # Lint code
 npm run lint
+
+# Type check
+npm run type-check
 ```
-
-### Dual-Build System
-
-The project uses an environment-based build system that supports both deployment targets:
-
-- **`npm run build`**: Builds for Vercel with server-side rendering
-  - Output: `.next/` directory
-  - Uses Next.js dynamic rendering
-  - Deploy to Vercel or run with `npm start`
-
-- **`npm run build:extension`**: Builds for Chrome extension with static export
-  - Output: `extension/` directory
-  - Uses static HTML export (`BUILD_TARGET=extension`)
-  - Load in Chrome as unpacked extension
-
-See [next.config.ts](next.config.ts) for implementation details.
-
-### Building for Production
-
-The extension is built using Next.js static export:
-
-```bash
-npm run build:extension
-```
-
-This command:
-1. Runs `next build` to create optimized static files in `/out`
-2. Copies the build output to `/extension`
-3. Copies `manifest.json`, `background.js`, and icons
-4. Creates a ready-to-load Chrome extension
 
 ## Architecture
 
+### Authentication & Data Flow
+
+1. **User Signs In**: Google OAuth via Supabase Auth
+2. **Session Created**: Provider token stored for Google Sheets API access
+3. **User Settings Loaded**: Google Sheets URL retrieved from database
+4. **Data Fetched**: Google Sheets API reads Transactions and Categories
+5. **Data Cached**: Stored in Supabase PostgreSQL for offline access
+6. **Visualization Rendered**: D3.js Sankey diagram displays cash flow
+
 ### 3-Level Sankey Hierarchy
 
-The Sankey diagram implements a 3-level flow visualization:
+**Level 0 (Left)**: Income Sources (Primary Salary, Side Business, etc.)
+**Level 1 (Middle)**: Expense Groups (Bills, Investments, Shopping, etc.)
+**Level 2 (Right)**: Individual Categories (Gas, Electric, Crypto, etc.)
 
-**Income Flow**:
-```
-Income Sources (Primary Salary, Side Business, etc.)
-  → Groups (Employment Income, Business Income, etc.)
-```
+**Flow Logic**:
+- Income sources flow proportionally to all expense groups
+- Expense groups aggregate to individual categories
+- Savings node appears at Level 0 (deficit) or Level 2 (surplus)
 
-**Expense Flow**:
-```
-Expense Groups (Housing, Food, Transportation, etc.)
-  → Individual Categories (Rent, Groceries, Gas, etc.)
-```
+### Database Schema
+
+**user_settings**:
+- `user_id` (UUID, foreign key to auth.users)
+- `google_sheet_url` (TEXT)
+- `google_sheet_id` (TEXT)
+- `google_sheet_name` (TEXT)
+- `default_date_preset` (TEXT)
+- `show_savings` (BOOLEAN)
+- `cache_retention_policy` (TEXT: forever, 90days, 30days, manual)
+
+**cached_transactions**:
+- `user_id` (UUID, foreign key to auth.users)
+- `date` (DATE)
+- `description` (TEXT)
+- `category` (TEXT)
+- `amount` (DECIMAL)
+- `account` (TEXT)
+
+**cached_categories**:
+- `user_id` (UUID, foreign key to auth.users)
+- `category` (TEXT)
+- `group_name` (TEXT)
+- `type` (TEXT: Income, Expense, Transfer)
+- `hide_from_reports` (BOOLEAN)
+
+All tables have Row Level Security (RLS) enabled to ensure users only access their own data.
 
 ### Color Scheme
 
@@ -195,42 +268,51 @@ Expense Groups (Housing, Food, Transportation, etc.)
 
 ### Data Processing Pipeline
 
-1. **CSV Parsing** (PapaParse): Converts CSV strings to typed objects
-2. **Validation**: Checks for required columns and valid data types
-3. **Filtering**: Applies date range filter to transactions
-4. **Transformation**: Aggregates data into Sankey nodes and links
-5. **Rendering**: D3.js renders interactive SVG diagram
+1. **Google Sheets Fetch**: OAuth token used to read Transactions and Categories sheets
+2. **Parsing**: Sheet data converted to typed TypeScript objects
+3. **Validation**: Checks for required columns and valid data types
+4. **Caching**: Data stored in Supabase for offline access (based on retention policy)
+5. **Filtering**: Date range filter applied to transactions
+6. **Transformation**: Aggregates data into Sankey nodes and links (3-level hierarchy)
+7. **Rendering**: D3.js renders interactive SVG diagram
 
-## Chrome Extension Details
+### Security Considerations
 
-### Manifest V3
+- **OAuth2 with Google**: Industry standard authentication, no password storage
+- **Row Level Security (RLS)**: Database policies ensure data isolation
+- **HTTPS Enforced**: All traffic encrypted (Supabase + Vercel)
+- **Environment Variables**: API keys stored securely, never committed to Git
+- **Server-Side Session Validation**: Middleware protects routes
+- **Read-Only Google Sheets Access**: OAuth scope limited to spreadsheets.readonly
 
-The extension uses Manifest V3 with:
-- **Permissions**: `tabs` (for creating new tabs)
-- **Host Permissions**: `https://docs.google.com/spreadsheets/*` (active only on Google Sheets)
-- **Background**: Service worker that opens dashboard on icon click
-- **Icons**: 16x16, 48x48, 128x128 PNG icons
+## Privacy & Data Retention
 
-### Extension Behavior
+Users have full control over their data:
 
-- Extension icon is only active when viewing Google Sheets
-- Clicking the icon opens the dashboard in a new browser tab
-- No data persistence (data cleared when tab closes)
-- All processing happens client-side in the browser
+- **Data Collected**: Google account info (name, email, avatar), Google Sheets URL, cached transaction data, preferences
+- **Data NOT Collected**: Passwords, bank credentials, Google Sheets access tokens (session-only)
+- **Retention Policies**: Users choose how long cached data is retained (forever, 90 days, 30 days, or manual only)
+- **Account Deletion**: Immediately and permanently removes all cached data from database
+- **No Third-Party Sharing**: Data is never sold or shared with third parties
 
-## Future Enhancements (Post-MVP)
+See [/privacy](https://your-domain.com/privacy) for full privacy policy.
 
-- **Google Sheets API Integration**: Direct data pull without CSV export
-- **Interactive Drill-Down**: Click nodes to view transaction details
-- **Data Persistence**: Cache data using chrome.storage.local
-- **Additional Visualizations**: Trends, budget vs actual, spending breakdown
-- **Export Options**: Save diagrams as PNG/PDF
+## Future Enhancements
+
+See [FUTURE_ENHANCEMENTS.md](FUTURE_ENHANCEMENTS.md) for the complete roadmap, including:
+- Period-over-period comparison analytics
+- Dark/light mode toggle
+- Print-friendly view and PDF export
+- Additional chart types (trends, budget vs actual)
+- Interactive drill-down into transaction details
 
 ## Requirements
 
-- Chrome browser (v120+)
-- Node.js 20+ (for development)
-- Tiller account with Google Sheets (for real data)
+- **Modern Browser**: Chrome, Firefox, Safari, or Edge (latest versions)
+- **Node.js**: Version 20+ (for development only)
+- **Tiller Account**: With Google Sheets containing Transactions and Categories sheets
+- **Google Account**: For authentication and Google Sheets access
+- **Supabase Account**: Free tier sufficient for personal use
 
 ## License
 

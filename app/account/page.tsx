@@ -79,7 +79,9 @@ export default function AccountPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update settings');
+        const errorData = await response.json();
+        console.error('API Error:', errorData);
+        throw new Error(errorData.error || 'Failed to update settings');
       }
 
       setGoogleSheetUrl(newUrl);

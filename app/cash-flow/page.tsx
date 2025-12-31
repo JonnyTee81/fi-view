@@ -325,12 +325,50 @@ export default function CashFlowPage() {
                   .filter(node => node.level === 0 && node.type === 'Income' && node.name !== 'Savings')
                   .reduce((sum, node) => sum + node.value, 0);
 
-                const totalSpending = sankeyData.links
-                  .filter(link => {
-                    const targetNode = sankeyData.nodes.find(n => n.id === link.target);
-                    return targetNode && targetNode.level === 2 && targetNode.name !== 'Savings';
-                  })
-                  .reduce((sum, link) => sum + link.value, 0);
+                const spendingLinks = sankeyData.links.filter(link => {
+                  const targetNode = sankeyData.nodes.find(n => n.id === link.target);
+                  return targetNode && targetNode.level === 2 && targetNode.name !== 'Savings';
+                });
+
+                const totalSpending = spendingLinks.reduce((sum, link) => sum + link.value, 0);
+
+                console.log('=== CASH FLOW PAGE SPENDING CALCULATION ===');
+                console.log('Date Range Preset:', dateRange.preset);
+                console.log('Date Range:', {
+                  startDate: dateRange.startDate.toLocaleDateString(),
+                  endDate: dateRange.endDate.toLocaleDateString(),
+                });
+                console.log('Total Income (from nodes):', totalIncome);
+                console.log('Spending links count:', spendingLinks.length);
+
+                // Group spending links by source level
+                const linksBySourceLevel = {
+                  fromLevel0: spendingLinks.filter(l => {
+                    const sourceNode = sankeyData.nodes.find(n => n.id === l.source);
+                    return sourceNode && sourceNode.level === 0;
+                  }),
+                  fromLevel1: spendingLinks.filter(l => {
+                    const sourceNode = sankeyData.nodes.find(n => n.id === l.source);
+                    return sourceNode && sourceNode.level === 1;
+                  }),
+                };
+
+                console.log('Links from Level 0 (Income) to Level 2:', linksBySourceLevel.fromLevel0.length);
+                console.log('Links from Level 1 (Groups) to Level 2:', linksBySourceLevel.fromLevel1.length);
+                console.log('Sum from Level 0→2:', linksBySourceLevel.fromLevel0.reduce((s, l) => s + l.value, 0));
+                console.log('Sum from Level 1→2:', linksBySourceLevel.fromLevel1.reduce((s, l) => s + l.value, 0));
+
+                console.log('Spending links:', spendingLinks.map(l => {
+                  const sourceNode = sankeyData.nodes.find(n => n.id === l.source);
+                  return {
+                    source: l.source,
+                    sourceLevel: sourceNode?.level,
+                    target: l.target,
+                    value: l.value,
+                  };
+                }));
+                console.log('Total Spending (from ALL links to L2):', totalSpending);
+                console.log('Net:', totalIncome - totalSpending);
 
                 // Format date range
                 const formatDate = (date: Date) => {

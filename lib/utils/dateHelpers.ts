@@ -5,23 +5,30 @@ export function getDateRangeForPreset(preset: DatePreset): {
   endDate: Date;
 } {
   const today = new Date();
-  const endDate = new Date(today);
-  let startDate = new Date(today);
+  // Normalize to end of day for endDate (23:59:59.999)
+  const endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+  let startDate: Date;
 
   switch (preset) {
     case 'current-month':
-      startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+      // First day of current month at midnight
+      startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
       break;
     case 'last-30-days':
-      startDate = new Date(today);
-      startDate.setDate(today.getDate() - 30);
+      // 30 days ago at midnight
+      const date30DaysAgo = new Date(today);
+      date30DaysAgo.setDate(today.getDate() - 30);
+      startDate = new Date(date30DaysAgo.getFullYear(), date30DaysAgo.getMonth(), date30DaysAgo.getDate(), 0, 0, 0, 0);
       break;
     case 'last-3-months':
-      startDate = new Date(today);
-      startDate.setMonth(today.getMonth() - 3);
+      // 3 months ago at midnight
+      const date3MonthsAgo = new Date(today);
+      date3MonthsAgo.setMonth(today.getMonth() - 3);
+      startDate = new Date(date3MonthsAgo.getFullYear(), date3MonthsAgo.getMonth(), date3MonthsAgo.getDate(), 0, 0, 0, 0);
       break;
     case 'custom':
       // Return current defaults, will be overridden by user input
+      startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
       break;
   }
 

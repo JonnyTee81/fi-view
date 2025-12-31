@@ -13,6 +13,7 @@ import {
 import { Transaction } from '@/lib/types/transactions';
 import { Category } from '@/lib/types/categories';
 import { Button } from '@/app/components/ui/button';
+import Link from 'next/link';
 
 interface GoogleSheetsConnectorProps {
   onTransactionsLoaded: (transactions: Transaction[]) => void;
@@ -34,6 +35,7 @@ export default function GoogleSheetsConnectorV2({
   const { user, signInWithGoogle } = useAuth();
   const { saveToCache, setLastSyncTime } = useData();
   const [needsSheetsAccess, setNeedsSheetsAccess] = useState(false);
+  const [hasSavedUrl, setHasSavedUrl] = useState(false);
 
   // Load saved Google Sheets URL for returning users
   useEffect(() => {
@@ -43,6 +45,7 @@ export default function GoogleSheetsConnectorV2({
         .then(data => {
           if (data.data?.google_sheet_url) {
             setSpreadsheetUrl(data.data.google_sheet_url);
+            setHasSavedUrl(true);
           }
         })
         .catch(err => console.error('Error loading user settings:', err));
@@ -130,6 +133,9 @@ export default function GoogleSheetsConnectorV2({
 
         if (!settingsResponse.ok) {
           console.error('Failed to save user settings:', await settingsResponse.text());
+        } else {
+          // Mark that we now have a saved URL
+          setHasSavedUrl(true);
         }
 
         // Cache the data
@@ -182,7 +188,11 @@ export default function GoogleSheetsConnectorV2({
             <div className="w-2 h-2 rounded-full bg-teal-400"></div>
             <h3 className="text-base font-semibold text-white">Connected to Google</h3>
           </div>
-          <p className="text-xs text-slate-400">Paste your Tiller Google Sheets URL below</p>
+          <p className="text-xs text-slate-400">
+            {hasSavedUrl
+              ? 'Refresh your data from the connected spreadsheet'
+              : 'Paste your Tiller Google Sheets URL below'}
+          </p>
         </div>
 
         <div className="space-y-4">
@@ -209,27 +219,61 @@ export default function GoogleSheetsConnectorV2({
             </div>
           )}
 
-          <div>
-            <label className="block text-sm font-semibold text-white mb-2">
-              Tiller Spreadsheet URL
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={spreadsheetUrl}
-                onChange={(e) => setSpreadsheetUrl(e.target.value)}
-                placeholder="https://docs.google.com/spreadsheets/d/..."
-                className="flex-1 px-3 py-2 rounded bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-teal-500"
-              />
+          {hasSavedUrl ? (
+            // Returning user flow - show saved URL with refresh option
+            <div className="space-y-4">
+              <div className="p-4 rounded-lg bg-teal-950/30 border border-teal-500/50">
+                <div className="flex items-start gap-3">
+                  <svg className="w-5 h-5 text-teal-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  <div className="flex-1">
+                    <h4 className="text-sm font-semibold text-teal-200 mb-1">Google Sheets Connected</h4>
+                    <p className="text-xs text-teal-300 mb-2 break-all">
+                      {spreadsheetUrl}
+                    </p>
+                    <Link href="/account" className="text-xs text-teal-400 hover:text-teal-300 underline">
+                      Edit URL in Account Settings
+                    </Link>
+                  </div>
+                </div>
+              </div>
+
               <Button
                 onClick={handleLoadSheets}
-                disabled={isLoading || !spreadsheetUrl}
-                className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white disabled:opacity-50"
+                disabled={isLoading}
+                className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white disabled:opacity-50"
               >
-                {isLoading ? 'Loading...' : 'Load Sheets'}
+                {isLoading ? 'Loading...' : 'Refresh Data from Google Sheets'}
               </Button>
             </div>
-          </div>
+          ) : (
+            // New user flow - show URL input
+            <div>
+              <label className="block text-sm font-semibold text-white mb-2">
+                Tiller Spreadsheet URL
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={spreadsheetUrl}
+                  onChange={(e) => {
+                    setSpreadsheetUrl(e.target.value);
+                    setHasSavedUrl(false);
+                  }}
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  className="flex-1 px-3 py-2 rounded bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-teal-500"
+                />
+                <Button
+                  onClick={handleLoadSheets}
+                  disabled={isLoading || !spreadsheetUrl}
+                  className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white disabled:opacity-50"
+                >
+                  {isLoading ? 'Loading...' : 'Load Sheets'}
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Sheet Selection */}
           {availableSheets.length > 0 && (

@@ -92,11 +92,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     try {
       // Get user's saved Google Sheet settings
       const response = await fetch('/api/user-settings');
+
+      // Temporarily skip cache and settings check during OAuth debugging
+      if (!response.ok) {
+        console.log('Cannot load user settings, skipping auto-load');
+        setLoading(false);
+        return;
+      }
+
       const { data: settings } = await response.json();
 
       if (!settings?.google_sheet_id) {
-        console.log('No Google Sheet configured, loading from cache instead');
-        await loadFromCache();
+        console.log('No Google Sheet configured yet');
+        setLoading(false);
         return;
       }
 
@@ -112,8 +120,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       );
 
       if (!transactionsSheet || !categoriesSheet) {
-        console.log('Could not find required sheets, loading from cache instead');
-        await loadFromCache();
+        console.log('Could not find required sheets');
+        setLoading(false);
         return;
       }
 
@@ -129,22 +137,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // Update last sync time
       setLastSyncTime(new Date());
 
-      // Cache the fresh data
-      await saveToCache();
+      // TODO: Re-enable cache after fixing 401 errors
+      // await saveToCache();
+
+      console.log('Successfully loaded data from Google Sheets');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      console.log('Error loading from Google Sheets:', errorMessage);
-
-      // If not authenticated with Google (no provider token), just load from cache
-      // This happens when user signs in but hasn't connected Google Sheets yet
-      if (errorMessage.includes('Not authenticated with Google')) {
-        console.log('User needs to connect Google Sheets, loading from cache');
-        await loadFromCache();
-      } else {
-        // For other errors, still try to load from cache as fallback
-        console.error('Unexpected error, falling back to cache:', error);
-        await loadFromCache();
-      }
+      console.error('Error loading from Google Sheets:', errorMessage, error);
     } finally {
       setLoading(false);
     }

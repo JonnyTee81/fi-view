@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useRef, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/contexts/AuthContext';
+import { createClient } from '@/lib/supabase/client';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
 import FlowSummary from '@/app/components/Visualization/FlowSummary';
 import CategoryCallouts from '@/app/components/Visualization/CategoryCallouts';
@@ -34,14 +35,30 @@ const navItems = [
 
 export default function CashFlowPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, signInWithGoogle } = useAuth();
   const { dateRange, setDateRange } = useDateRange();
   const [showSavings, setShowSavings] = useState(true);
   const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
-  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime } = useData();
+  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets } = useData();
   const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
+
+  // Refresh session if coming back from OAuth
+  useEffect(() => {
+    const refresh = searchParams.get('refresh');
+    if (refresh === 'true' && user) {
+      const supabase = createClient();
+      // Force refresh the session to get the new provider_token
+      supabase.auth.refreshSession().then(() => {
+        // Remove the query param
+        router.replace('/cash-flow');
+        // Load fresh data from Google Sheets
+        loadFromGoogleSheets();
+      });
+    }
+  }, [searchParams, user, router, loadFromGoogleSheets]);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());
@@ -217,14 +234,13 @@ export default function CashFlowPage() {
                 </Link>
               </div>
 
-              {/* Desktop Title and Sync Status */}
-              <div className="hidden lg:flex items-center gap-4">
-                <h2 className="text-xl font-semibold text-white">Cash Flow</h2>
+              {/* Sync Status */}
+              <div className="hidden lg:block">
                 <SyncStatus onRefresh={handleRefresh} />
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 ml-auto">
                 {hasData && <UnassignedTransactions transactions={transactions} dateRange={dateRange} />}
                 {user ? (
                   <UserMenu />
@@ -263,6 +279,13 @@ export default function CashFlowPage() {
             </div>
           </div>
         )}
+
+        {/* Page Title */}
+        <div className="border-b border-slate-800/50 bg-slate-950/30">
+          <div className="px-4 sm:px-6 py-4">
+            <h1 className="text-2xl font-bold text-white">Cash Flow</h1>
+          </div>
+        </div>
 
         {/* Page Content */}
         <main className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">

@@ -43,7 +43,7 @@ export default function SyncStatus({ onRefresh }: SyncStatusProps) {
     <div className="flex items-center gap-3 text-sm text-slate-400">
       <div className="flex items-center gap-2">
         <div className="w-2 h-2 rounded-full bg-teal-400"></div>
-        <span>Last synced {formatSyncTime(lastSyncTime)}</span>
+        <span>Google Sheet last synced {formatSyncTime(lastSyncTime)}</span>
       </div>
       <Button
         onClick={handleRefresh}

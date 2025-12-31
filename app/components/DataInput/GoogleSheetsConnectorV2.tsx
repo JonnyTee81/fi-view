@@ -98,13 +98,13 @@ export default function GoogleSheetsConnectorV2({
       const categories = parseCategoriesFromSheet(categoriesData);
       onCategoriesLoaded(categories);
 
-      // Save settings and cache data if user is authenticated
+      // Save settings if user is authenticated
       if (user) {
         // Get the spreadsheet name from the first sheet
         const spreadsheetName = availableSheets[0]?.name || 'Tiller Spreadsheet';
 
         // Save user settings
-        await fetch('/api/user-settings', {
+        const settingsResponse = await fetch('/api/user-settings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -113,8 +113,12 @@ export default function GoogleSheetsConnectorV2({
           }),
         });
 
-        // Cache the data
-        await saveToCache();
+        if (!settingsResponse.ok) {
+          console.error('Failed to save user settings:', await settingsResponse.text());
+        }
+
+        // TODO: Re-enable cache after fixing 401 errors
+        // await saveToCache();
 
         // Update last sync time
         setLastSyncTime(new Date());

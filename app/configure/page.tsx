@@ -26,8 +26,13 @@ export default function ConfigurePage() {
     const refresh = searchParams.get('refresh');
     if (refresh === 'true' && user) {
       const supabase = createClient();
-      // Force refresh the session to get the new provider_token
-      supabase.auth.refreshSession().then(() => {
+
+      // Debug: Check what's in the session
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        console.log('Session after OAuth:', session);
+        console.log('Provider token:', session?.provider_token);
+        console.log('Provider refresh token:', session?.provider_refresh_token);
+
         // Remove the query param
         router.replace('/configure');
       });

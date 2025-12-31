@@ -34,11 +34,16 @@ export async function POST(request: Request) {
 
   const { data, error } = await supabase
     .from('user_settings')
-    .upsert({
-      user_id: user.id,
-      ...body,
-      updated_at: new Date().toISOString(),
-    })
+    .upsert(
+      {
+        user_id: user.id,
+        ...body,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'user_id',
+      }
+    )
     .select()
     .single();
 

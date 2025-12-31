@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { createClient } from '@/lib/supabase/client';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
@@ -35,7 +35,6 @@ const navItems = [
 
 export default function CashFlowPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user, signInWithGoogle } = useAuth();
   const { dateRange, setDateRange } = useDateRange();
   const [showSavings, setShowSavings] = useState(true);
@@ -44,14 +43,6 @@ export default function CashFlowPage() {
   const sankeyRef = useRef<HTMLDivElement>(null);
   const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets } = useData();
   const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
-
-  // Remove refresh query param after OAuth redirect
-  useEffect(() => {
-    const refresh = searchParams.get('refresh');
-    if (refresh === 'true') {
-      router.replace('/cash-flow');
-    }
-  }, [searchParams, router]);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());

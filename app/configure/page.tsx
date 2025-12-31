@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
 import GoogleSheetsConnectorV2 from '@/app/components/DataInput/GoogleSheetsConnectorV2';
 import { useData } from '@/app/contexts/DataContext';
@@ -16,18 +16,9 @@ import { createClient } from '@/lib/supabase/client';
 
 export default function ConfigurePage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user } = useAuth();
   const { setTransactions, setCategories } = useData();
   const [errors, setErrors] = useState<string[]>([]);
-
-  // Remove refresh query param after OAuth redirect
-  useEffect(() => {
-    const refresh = searchParams.get('refresh');
-    if (refresh === 'true') {
-      router.replace('/configure');
-    }
-  }, [searchParams, router]);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());

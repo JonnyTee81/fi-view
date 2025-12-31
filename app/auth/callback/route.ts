@@ -17,9 +17,26 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}/?error=auth_failed`);
     }
 
-    // Redirect to configure page with refresh=true to trigger session refresh
-    // We'll let the client-side handle checking for existing settings
-    return NextResponse.redirect(`${origin}/configure?refresh=true`);
+    // Get the authenticated user
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (user) {
+      // Check if user has existing settings with a Google Sheets URL
+      const { data: settings } = await supabase
+        .from('user_settings')
+        .select('google_sheet_url')
+        .eq('user_id', user.id)
+        .single();
+
+      // If user has a saved Google Sheets URL, redirect to dashboard
+      // Otherwise, redirect to configure page for setup
+      if (settings?.google_sheet_url) {
+        return NextResponse.redirect(`${origin}/cash-flow`);
+      }
+    }
+
+    // New user or no settings - redirect to configure page
+    return NextResponse.redirect(`${origin}/configure`);
   }
 
   // No code provided, redirect to home

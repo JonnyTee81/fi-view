@@ -8,6 +8,7 @@ import { Button } from '@/app/components/ui/button';
 import { ArrowLeft, Trash2, AlertTriangle, User, Database, Sheet } from 'lucide-react';
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
+import { toast } from 'sonner';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -64,7 +65,7 @@ export default function AccountPage() {
 
       const spreadsheetId = extractSpreadsheetId(newUrl);
       if (!spreadsheetId) {
-        alert('Invalid Google Sheets URL');
+        toast.error('Invalid Google Sheets URL');
         setIsSaving(false);
         return;
       }
@@ -86,10 +87,10 @@ export default function AccountPage() {
 
       setGoogleSheetUrl(newUrl);
       setIsEditingUrl(false);
-      alert('Google Sheets URL updated successfully!');
+      toast.success('Google Sheets URL updated successfully!');
     } catch (error) {
       console.error('Error updating URL:', error);
-      alert('Failed to update URL. Please try again.');
+      toast.error('Failed to update URL. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -108,10 +109,10 @@ export default function AccountPage() {
 
       setCacheStats({ transactions: 0, categories: 0 });
       setShowClearCacheModal(false);
-      alert('Cache cleared successfully!');
+      toast.success('Cache cleared successfully!');
     } catch (error) {
       console.error('Error clearing cache:', error);
-      alert('Failed to clear cache. Please try again.');
+      toast.error('Failed to clear cache. Please try again.');
     } finally {
       setIsClearing(false);
     }
@@ -133,9 +134,10 @@ export default function AccountPage() {
       }
 
       setRetentionPolicy(policy);
+      toast.success('Retention policy updated successfully!');
     } catch (error) {
       console.error('Error updating retention policy:', error);
-      alert('Failed to update retention policy. Please try again.');
+      toast.error('Failed to update retention policy. Please try again.');
     } finally {
       setIsSavingRetention(false);
     }
@@ -155,7 +157,7 @@ export default function AccountPage() {
       router.push('/');
     } catch (error) {
       console.error('Error deleting account:', error);
-      alert('Failed to delete account. Please try again.');
+      toast.error('Failed to delete account. Please try again.');
       setIsDeleting(false);
     }
   };

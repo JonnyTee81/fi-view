@@ -30,30 +30,29 @@ This document tracks planned enhancements and features for VizFlow for Tiller.
 
 These are small improvements that can be completed quickly:
 
-### Remove Debug Logging
-- **Status**: Ready to implement
-- **Description**: Remove all console.log debug statements from production code
-- **Files to Clean**:
+### Remove Debug Logging ✅ COMPLETED
+- **Status**: ✅ Complete (December 2024)
+- **Description**: Removed all console.log debug statements from production code
+- **Files Cleaned**:
   - `lib/dataProcessing/sankeyTransform.ts`
   - `app/cash-flow/page.tsx`
-  - Any other files with debugging logs
-- **Priority**: High
-- **Estimated Effort**: 1 hour
+  - `app/contexts/DataContext.tsx`
+  - `lib/googleSheets/client.ts`
 
-### Toast Notification System
-- **Status**: Not started
-- **Description**: Replace browser alerts with elegant toast notifications
-- **Implementation Notes**:
-  - Use a library like `react-hot-toast` or `sonner`
-  - Add toast notifications for:
+### Toast Notification System ✅ COMPLETED
+- **Status**: ✅ Complete (December 2024)
+- **Description**: Replaced browser alerts with elegant toast notifications using Sonner
+- **Implementation Details**:
+  - Installed `sonner` library with dark theme matching app design
+  - Added Toaster component to root layout
+  - Replaced all alert() calls with toast.success() and toast.error()
+  - Toast notifications added for:
     - Successful data load from Google Sheets
     - Settings saved successfully
     - Cache cleared successfully
-    - Account deleted
-    - Error messages (replace console.error and alert)
-  - Match dark theme design
-- **Priority**: High
-- **Estimated Effort**: 2-3 hours
+    - Retention policy updated
+    - All error messages
+  - Positioned top-right with custom dark theme styling
 
 ### Improve Loading States
 - **Status**: Not started

@@ -14,6 +14,7 @@ import { Transaction } from '@/lib/types/transactions';
 import { Category } from '@/lib/types/categories';
 import { Button } from '@/app/components/ui/button';
 import Link from 'next/link';
+import { toast } from 'sonner';
 
 interface GoogleSheetsConnectorProps {
   onTransactionsLoaded: (transactions: Transaction[]) => void;
@@ -55,7 +56,7 @@ export default function GoogleSheetsConnectorV2({
   async function handleLoadSheets() {
     const spreadsheetId = extractSpreadsheetId(spreadsheetUrl);
     if (!spreadsheetId) {
-      onError('Invalid Google Sheets URL. Please enter a valid URL.');
+      toast.error('Invalid Google Sheets URL. Please enter a valid URL.');
       return;
     }
 
@@ -75,15 +76,17 @@ export default function GoogleSheetsConnectorV2({
 
       if (transactionsSheet) setSelectedTransactionsSheet(transactionsSheet.name);
       if (categoriesSheet) setSelectedCategoriesSheet(categoriesSheet.name);
+
+      toast.success('Successfully loaded sheets from Google');
     } catch (err: any) {
       console.error('Error loading sheets:', err);
 
       // Check if error is due to missing Google Sheets access
       if (err.message?.includes('Not authenticated with Google')) {
         setNeedsSheetsAccess(true);
-        onError('Please grant access to Google Sheets to continue.');
+        toast.error('Please grant access to Google Sheets to continue.');
       } else {
-        onError(`Failed to load sheets: ${err.message}`);
+        toast.error(`Failed to load sheets: ${err.message}`);
       }
     } finally {
       setIsLoading(false);
@@ -93,12 +96,12 @@ export default function GoogleSheetsConnectorV2({
   async function handleFetchData() {
     const spreadsheetId = extractSpreadsheetId(spreadsheetUrl);
     if (!spreadsheetId) {
-      onError('Invalid Google Sheets URL');
+      toast.error('Invalid Google Sheets URL');
       return;
     }
 
     if (!selectedTransactionsSheet || !selectedCategoriesSheet) {
-      onError('Please select both Transactions and Categories sheets');
+      toast.error('Please select both Transactions and Categories sheets');
       return;
     }
 
@@ -133,6 +136,7 @@ export default function GoogleSheetsConnectorV2({
 
         if (!settingsResponse.ok) {
           console.error('Failed to save user settings:', await settingsResponse.text());
+          toast.error('Failed to save settings, but data loaded successfully');
         } else {
           // Mark that we now have a saved URL
           setHasSavedUrl(true);
@@ -145,9 +149,10 @@ export default function GoogleSheetsConnectorV2({
         setLastSyncTime(new Date());
       }
 
+      toast.success(`Successfully loaded ${transactions.length} transactions and ${categories.length} categories`);
     } catch (err: any) {
       console.error('Error fetching data:', err);
-      onError(`Failed to fetch data: ${err.message}`);
+      toast.error(`Failed to fetch data: ${err.message}`);
     } finally {
       setIsLoading(false);
     }

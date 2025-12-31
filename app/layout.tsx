@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DataProvider } from "./contexts/DataContext";
+import { Toaster } from "sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,6 +35,17 @@ export default function RootLayout({
             {children}
           </DataProvider>
         </AuthProvider>
+        <Toaster
+          theme="dark"
+          position="top-right"
+          toastOptions={{
+            style: {
+              background: 'rgb(15 23 42)',
+              border: '1px solid rgb(51 65 85)',
+              color: 'rgb(226 232 240)',
+            },
+          }}
+        />
       </body>
     </html>
   );

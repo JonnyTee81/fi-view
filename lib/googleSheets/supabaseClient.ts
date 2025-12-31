@@ -17,17 +17,9 @@ export async function listSheets(spreadsheetId: string): Promise<SheetInfo[]> {
   const supabase = createClient();
   const { data: { session } } = await supabase.auth.getSession();
 
-  console.log('listSheets - Session:', session);
-  console.log('listSheets - Provider token:', session?.provider_token);
-  console.log('listSheets - Has provider token?', !!session?.provider_token);
-  console.log('listSheets - Provider token type:', typeof session?.provider_token);
-
   if (!session?.provider_token) {
-    console.error('No provider token! Session:', session);
     throw new Error('Not authenticated with Google');
   }
-
-  console.log('✅ Provider token exists, calling Google Sheets API...');
 
   const response = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties`,

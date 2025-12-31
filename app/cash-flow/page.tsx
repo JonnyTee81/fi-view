@@ -45,20 +45,13 @@ export default function CashFlowPage() {
   const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets } = useData();
   const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
 
-  // Refresh session if coming back from OAuth
+  // Remove refresh query param after OAuth redirect
   useEffect(() => {
     const refresh = searchParams.get('refresh');
-    if (refresh === 'true' && user) {
-      const supabase = createClient();
-      // Force refresh the session to get the new provider_token
-      supabase.auth.refreshSession().then(() => {
-        // Remove the query param
-        router.replace('/cash-flow');
-        // Load fresh data from Google Sheets
-        loadFromGoogleSheets();
-      });
+    if (refresh === 'true') {
+      router.replace('/cash-flow');
     }
-  }, [searchParams, user, router, loadFromGoogleSheets]);
+  }, [searchParams, router]);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());

@@ -137,13 +137,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // Update last sync time
       setLastSyncTime(new Date());
 
-      // TODO: Re-enable cache after fixing 401 errors
-      // await saveToCache();
-
-      console.log('Successfully loaded data from Google Sheets');
+      // Cache the fresh data
+      await saveToCache();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      console.error('Error loading from Google Sheets:', errorMessage, error);
+      console.log('Error loading from Google Sheets:', errorMessage);
     } finally {
       setLoading(false);
     }

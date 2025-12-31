@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { useData } from '@/app/contexts/DataContext';
 import {
@@ -34,6 +34,20 @@ export default function GoogleSheetsConnectorV2({
   const { user, signInWithGoogle } = useAuth();
   const { saveToCache, setLastSyncTime } = useData();
   const [needsSheetsAccess, setNeedsSheetsAccess] = useState(false);
+
+  // Load saved Google Sheets URL for returning users
+  useEffect(() => {
+    if (user && !spreadsheetUrl) {
+      fetch('/api/user-settings')
+        .then(res => res.json())
+        .then(data => {
+          if (data.data?.google_sheet_url) {
+            setSpreadsheetUrl(data.data.google_sheet_url);
+          }
+        })
+        .catch(err => console.error('Error loading user settings:', err));
+    }
+  }, [user]);
 
   async function handleLoadSheets() {
     const spreadsheetId = extractSpreadsheetId(spreadsheetUrl);
@@ -103,13 +117,14 @@ export default function GoogleSheetsConnectorV2({
         // Get the spreadsheet name from the first sheet
         const spreadsheetName = availableSheets[0]?.name || 'Tiller Spreadsheet';
 
-        // Save user settings
+        // Save user settings including the full URL
         const settingsResponse = await fetch('/api/user-settings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             google_sheet_id: spreadsheetId,
             google_sheet_name: spreadsheetName,
+            google_sheet_url: spreadsheetUrl,
           }),
         });
 
@@ -117,8 +132,8 @@ export default function GoogleSheetsConnectorV2({
           console.error('Failed to save user settings:', await settingsResponse.text());
         }
 
-        // TODO: Re-enable cache after fixing 401 errors
-        // await saveToCache();
+        // Cache the data
+        await saveToCache();
 
         // Update last sync time
         setLastSyncTime(new Date());

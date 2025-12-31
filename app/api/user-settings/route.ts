@@ -53,3 +53,16 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ data });
 }
+
+export async function DELETE() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  await supabase.from('user_settings').delete().eq('user_id', user.id);
+
+  return NextResponse.json({ success: true });
+}

@@ -21,23 +21,13 @@ export default function ConfigurePage() {
   const { setTransactions, setCategories } = useData();
   const [errors, setErrors] = useState<string[]>([]);
 
-  // Refresh session if coming back from OAuth
+  // Remove refresh query param after OAuth redirect
   useEffect(() => {
     const refresh = searchParams.get('refresh');
-    if (refresh === 'true' && user) {
-      const supabase = createClient();
-
-      // Debug: Check what's in the session
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        console.log('Session after OAuth:', session);
-        console.log('Provider token:', session?.provider_token);
-        console.log('Provider refresh token:', session?.provider_refresh_token);
-
-        // Remove the query param
-        router.replace('/configure');
-      });
+    if (refresh === 'true') {
+      router.replace('/configure');
     }
-  }, [searchParams, user, router]);
+  }, [searchParams, router]);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());

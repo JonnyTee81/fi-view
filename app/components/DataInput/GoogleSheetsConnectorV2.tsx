@@ -32,7 +32,8 @@ export default function GoogleSheetsConnectorV2({
   const [selectedCategoriesSheet, setSelectedCategoriesSheet] = useState('');
 
   const { user, signInWithGoogle } = useAuth();
-  const { saveToCache } = useData();
+  const { saveToCache, setLastSyncTime } = useData();
+  const [needsSheetsAccess, setNeedsSheetsAccess] = useState(false);
 
   async function handleLoadSheets() {
     const spreadsheetId = extractSpreadsheetId(spreadsheetUrl);
@@ -43,6 +44,7 @@ export default function GoogleSheetsConnectorV2({
 
     try {
       setIsLoading(true);
+      setNeedsSheetsAccess(false);
       const sheets = await listSheets(spreadsheetId);
       setAvailableSheets(sheets);
 
@@ -58,7 +60,14 @@ export default function GoogleSheetsConnectorV2({
       if (categoriesSheet) setSelectedCategoriesSheet(categoriesSheet.name);
     } catch (err: any) {
       console.error('Error loading sheets:', err);
-      onError(`Failed to load sheets: ${err.message}`);
+
+      // Check if error is due to missing Google Sheets access
+      if (err.message?.includes('Not authenticated with Google')) {
+        setNeedsSheetsAccess(true);
+        onError('Please grant access to Google Sheets to continue.');
+      } else {
+        onError(`Failed to load sheets: ${err.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -106,6 +115,9 @@ export default function GoogleSheetsConnectorV2({
 
         // Cache the data
         await saveToCache();
+
+        // Update last sync time
+        setLastSyncTime(new Date());
       }
 
     } catch (err: any) {
@@ -155,6 +167,29 @@ export default function GoogleSheetsConnectorV2({
         </div>
 
         <div className="space-y-4">
+          {/* Google Sheets Access Required */}
+          {needsSheetsAccess && (
+            <div className="p-4 rounded-lg bg-amber-950/50 border border-amber-900/50">
+              <div className="flex items-start gap-3">
+                <svg className="w-5 h-5 text-amber-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <div className="flex-1">
+                  <h4 className="text-sm font-semibold text-amber-200 mb-1">Google Sheets Access Required</h4>
+                  <p className="text-xs text-amber-300 mb-3">
+                    To access your Google Sheets, you need to grant additional permissions.
+                  </p>
+                  <Button
+                    onClick={() => signInWithGoogle()}
+                    className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm"
+                  >
+                    Grant Google Sheets Access
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-semibold text-white mb-2">
               Tiller Spreadsheet URL

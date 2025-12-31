@@ -16,6 +16,15 @@ import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
 import { BarChart3, Settings, TrendingUp, PieChart, Filter, AlertCircle, Menu, X, Receipt, Wallet, Info } from 'lucide-react';
 import Link from 'next/link';
+import UserMenu from '@/app/components/UserMenu';
+import SyncStatus from '@/app/components/SyncStatus';
+import {
+  extractSpreadsheetId,
+  listSheets,
+  fetchSheetData,
+  parseTransactionsFromSheet,
+  parseCategoriesFromSheet,
+} from '@/lib/googleSheets/supabaseClient';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: true },
@@ -31,7 +40,7 @@ export default function CashFlowPage() {
   const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
-  const { transactions, categories, setTransactions, setCategories } = useData();
+  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime } = useData();
   const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
 
   const handleLoadSample = () => {
@@ -49,6 +58,52 @@ export default function CashFlowPage() {
       await signInWithGoogle();
     } catch (error) {
       console.error('Error signing in:', error);
+    }
+  };
+
+  const handleRefresh = async () => {
+    if (!user) return;
+
+    try {
+      // Get user's saved Google Sheet settings
+      const response = await fetch('/api/user-settings');
+      const { data: settings } = await response.json();
+
+      if (!settings?.google_sheet_id) {
+        throw new Error('No Google Sheet configured');
+      }
+
+      // Fetch sheets to get available sheets
+      const sheets = await listSheets(settings.google_sheet_id);
+
+      // Find transactions and categories sheets
+      const transactionsSheet = sheets.find((s) =>
+        s.name.toLowerCase().includes('transaction')
+      );
+      const categoriesSheet = sheets.find((s) =>
+        s.name.toLowerCase().includes('categor')
+      );
+
+      if (!transactionsSheet || !categoriesSheet) {
+        throw new Error('Could not find required sheets');
+      }
+
+      // Fetch fresh data
+      const transactionsData = await fetchSheetData(settings.google_sheet_id, transactionsSheet.name);
+      const freshTransactions = parseTransactionsFromSheet(transactionsData);
+      setTransactions(freshTransactions);
+
+      const categoriesData = await fetchSheetData(settings.google_sheet_id, categoriesSheet.name);
+      const freshCategories = parseCategoriesFromSheet(categoriesData);
+      setCategories(freshCategories);
+
+      // Save to cache
+      await saveToCache();
+
+      // Update last sync time
+      setLastSyncTime(new Date());
+    } catch (error) {
+      console.error('Error refreshing data:', error);
     }
   };
 
@@ -162,23 +217,18 @@ export default function CashFlowPage() {
                 </Link>
               </div>
 
-              {/* Desktop Title */}
-              <div className="hidden lg:block">
+              {/* Desktop Title and Sync Status */}
+              <div className="hidden lg:flex items-center gap-4">
                 <h2 className="text-xl font-semibold text-white">Cash Flow</h2>
+                <SyncStatus onRefresh={handleRefresh} />
               </div>
 
               {/* Actions */}
               <div className="flex items-center gap-2 sm:gap-3">
                 {hasData && <UnassignedTransactions transactions={transactions} dateRange={dateRange} />}
-                {user && (
-                  <Link href="/configure">
-                    <Button variant="outline" size="sm" className="border-slate-700 text-slate-300 hover:bg-slate-800/50 hover:text-white">
-                      <Settings className="w-4 h-4" />
-                      <span className="hidden sm:inline">Configure</span>
-                    </Button>
-                  </Link>
-                )}
-                {!user && (
+                {user ? (
+                  <UserMenu />
+                ) : (
                   <Button onClick={handleLoadSample} size="sm" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
                     <span className="sm:hidden">Sample</span>
                     <span className="hidden sm:inline">Load Sample Data</span>
@@ -198,19 +248,16 @@ export default function CashFlowPage() {
                   <Info className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="text-sm font-medium text-amber-200">
-                      You're viewing demo data
-                    </p>
-                    <p className="text-xs text-amber-300/80">
-                      Sign in to connect your own Tiller spreadsheet and save your data across sessions
+                      You're viewing demo data. Display your Google Sheets data.
                     </p>
                   </div>
                 </div>
                 <Button
-                  onClick={handleSignIn}
+                  onClick={() => router.push('/configure')}
                   size="sm"
                   className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white shadow-lg shadow-teal-500/20 whitespace-nowrap"
                 >
-                  Sign In to Save
+                  Connect Sheets
                 </Button>
               </div>
             </div>

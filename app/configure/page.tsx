@@ -1,20 +1,38 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import CSVUploader from '@/app/components/DataInput/CSVUploader';
 import GoogleSheetsConnectorV2 from '@/app/components/DataInput/GoogleSheetsConnectorV2';
 import { useData } from '@/app/contexts/DataContext';
+import { useAuth } from '@/app/contexts/AuthContext';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
 import { parseTransactionsCSV, parseCategoriesCSV } from '@/lib/dataProcessing/csvParser';
 import { Button } from '@/app/components/ui/button';
 import { ArrowLeft, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
+import UserMenu from '@/app/components/UserMenu';
+import { createClient } from '@/lib/supabase/client';
 
 export default function ConfigurePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user } = useAuth();
   const { setTransactions, setCategories } = useData();
   const [errors, setErrors] = useState<string[]>([]);
+
+  // Refresh session if coming back from OAuth
+  useEffect(() => {
+    const refresh = searchParams.get('refresh');
+    if (refresh === 'true' && user) {
+      const supabase = createClient();
+      // Force refresh the session to get the new provider_token
+      supabase.auth.refreshSession().then(() => {
+        // Remove the query param
+        router.replace('/configure');
+      });
+    }
+  }, [searchParams, user, router]);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());
@@ -65,9 +83,12 @@ export default function ConfigurePage() {
               <div className="h-6 w-px bg-slate-700" />
               <span className="text-lg text-slate-300">Configure Data Source</span>
             </div>
-            <Button onClick={handleLoadSample} className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
-              Load Sample Data
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button onClick={handleLoadSample} className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
+                Load Sample Data
+              </Button>
+              {user && <UserMenu />}
+            </div>
           </div>
         </div>
       </div>

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/app/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { ArrowRight, BarChart3, Zap, Shield, TrendingUp, PieChart, Filter, Loader2 } from 'lucide-react';
+import UserMenu from '@/app/components/UserMenu';
 
 export default function LandingPage() {
   const { user, loading, signInWithGoogle } = useAuth();
@@ -49,12 +50,7 @@ export default function LandingPage() {
               {loading ? (
                 <Loader2 className="w-5 h-5 text-slate-400 animate-spin" />
               ) : user ? (
-                <Link href="/cash-flow">
-                  <Button className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
-                    Go to Dashboard
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
+                <UserMenu />
               ) : (
                 <>
                   <Button
@@ -101,12 +97,14 @@ export default function LandingPage() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             {user ? (
-              <Link href="/cash-flow">
-                <Button size="lg" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg">
-                  Go to Dashboard
-                  <ArrowRight className="w-5 h-5" />
-                </Button>
-              </Link>
+              <Button
+                size="lg"
+                onClick={handleViewDemo}
+                className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg"
+              >
+                View Demo
+                <ArrowRight className="w-5 h-5" />
+              </Button>
             ) : (
               <>
                 <Button
@@ -244,12 +242,14 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               {user ? (
-                <Link href="/cash-flow">
-                  <Button size="lg" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg">
-                    Go to Dashboard
-                    <ArrowRight className="w-5 h-5" />
-                  </Button>
-                </Link>
+                <Button
+                  size="lg"
+                  onClick={handleViewDemo}
+                  className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/30 px-8 h-12 text-lg"
+                >
+                  View Demo
+                  <ArrowRight className="w-5 h-5" />
+                </Button>
               ) : (
                 <>
                   <Button

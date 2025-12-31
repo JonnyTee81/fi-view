@@ -15,6 +15,7 @@ import { useSankeyData } from '@/hooks/useSankeyData';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
 import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
+import { SkeletonCard, SkeletonSankey } from '@/app/components/ui/skeleton';
 import { BarChart3, Settings, TrendingUp, PieChart, Filter, AlertCircle, Menu, X, Receipt, Wallet, Info } from 'lucide-react';
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
@@ -41,7 +42,7 @@ export default function CashFlowPage() {
   const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
-  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets } = useData();
+  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets, loading } = useData();
   const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
 
   const handleLoadSample = () => {
@@ -273,7 +274,17 @@ export default function CashFlowPage() {
 
         {/* Page Content */}
         <main className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-          {!hasData ? (
+          {loading ? (
+            /* Loading State */
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </div>
+              <SkeletonSankey />
+            </div>
+          ) : !hasData ? (
             /* Empty State */
             <div className="flex items-center justify-center min-h-[60vh]">
               <Card className="bg-slate-900/50 border-slate-800/50 backdrop-blur-sm p-8 sm:p-12 max-w-2xl text-center">

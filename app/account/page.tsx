@@ -9,6 +9,7 @@ import { ArrowLeft, Trash2, AlertTriangle, User, Database, Sheet } from 'lucide-
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import { toast } from 'sonner';
+import { Skeleton } from '@/app/components/ui/skeleton';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -26,32 +27,30 @@ export default function AccountPage() {
   const [cacheStats, setCacheStats] = useState({ transactions: 0, categories: 0 });
   const [retentionPolicy, setRetentionPolicy] = useState('forever');
   const [isSavingRetention, setIsSavingRetention] = useState(false);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
 
   // Load user settings
   useEffect(() => {
     if (user) {
-      fetch('/api/user-settings')
-        .then(res => res.json())
-        .then(data => {
-          if (data.data) {
-            setGoogleSheetUrl(data.data.google_sheet_url || '');
-            setGoogleSheetName(data.data.google_sheet_name || '');
-            setNewUrl(data.data.google_sheet_url || '');
-            setRetentionPolicy(data.data.cache_retention_policy || 'forever');
+      setIsLoadingSettings(true);
+      Promise.all([
+        fetch('/api/user-settings').then(res => res.json()),
+        fetch('/api/cache-data').then(res => res.json())
+      ])
+        .then(([settingsData, cacheData]) => {
+          if (settingsData.data) {
+            setGoogleSheetUrl(settingsData.data.google_sheet_url || '');
+            setGoogleSheetName(settingsData.data.google_sheet_name || '');
+            setNewUrl(settingsData.data.google_sheet_url || '');
+            setRetentionPolicy(settingsData.data.cache_retention_policy || 'forever');
           }
-        })
-        .catch(err => console.error('Error loading user settings:', err));
-
-      // Load cache stats
-      fetch('/api/cache-data')
-        .then(res => res.json())
-        .then(data => {
           setCacheStats({
-            transactions: data.transactions?.length || 0,
-            categories: data.categories?.length || 0,
+            transactions: cacheData.transactions?.length || 0,
+            categories: cacheData.categories?.length || 0,
           });
         })
-        .catch(err => console.error('Error loading cache stats:', err));
+        .catch(err => console.error('Error loading settings:', err))
+        .finally(() => setIsLoadingSettings(false));
     }
   }, [user]);
 
@@ -206,17 +205,44 @@ export default function AccountPage() {
             <p className="text-slate-400">Manage your profile, data, and privacy settings</p>
           </div>
 
-          {/* Profile Section */}
-          <div className="card p-6">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
-                <User className="w-6 h-6 text-white" />
+          {isLoadingSettings ? (
+            /* Loading State */
+            <div className="space-y-6">
+              <div className="card p-6 space-y-4">
+                <div className="flex items-center gap-4">
+                  <Skeleton className="w-12 h-12 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-6 w-48" />
+                    <Skeleton className="h-4 w-64" />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
               </div>
-              <div>
-                <h2 className="text-xl font-semibold text-white">Profile Information</h2>
-                <p className="text-sm text-slate-400">Your account details from Google</p>
+              <div className="card p-6 space-y-4">
+                <Skeleton className="h-6 w-56" />
+                <Skeleton className="h-20 w-full" />
+              </div>
+              <div className="card p-6 space-y-4">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-32 w-full" />
               </div>
             </div>
+          ) : (
+            <>
+              {/* Profile Section */}
+              <div className="card p-6">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
+                    <User className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold text-white">Profile Information</h2>
+                    <p className="text-sm text-slate-400">Your account details from Google</p>
+                  </div>
+                </div>
 
             <div className="space-y-4">
               <div>
@@ -435,6 +461,8 @@ export default function AccountPage() {
               </div>
             </div>
           </div>
+            </>
+          )}
         </div>
       </div>
 

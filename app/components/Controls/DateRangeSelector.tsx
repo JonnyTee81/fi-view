@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { DatePreset, DateRange } from '@/lib/types/dateRange';
 import { getDateRangeForPreset } from '@/lib/utils/dateHelpers';
-import { Button } from '@/app/components/ui/button';
+import { Calendar, ChevronDown } from 'lucide-react';
 
 interface Props {
   value: DateRange;
@@ -11,11 +11,12 @@ interface Props {
 }
 
 export default function DateRangeSelector({ value, onChange }: Props) {
+  const [isOpen, setIsOpen] = useState(false);
   const [pendingRange, setPendingRange] = useState<DateRange>(value);
 
   const presets: { label: string; value: DatePreset }[] = [
-    { label: 'Current Month', value: 'current-month' },
-    { label: 'Last 30 Days', value: 'last-30-days' },
+    { label: 'This Month', value: 'current-month' },
+    { label: 'Last Month', value: 'last-month' },
     { label: 'Last 3 Months', value: 'last-3-months' },
     { label: 'Custom Range', value: 'custom' },
   ];
@@ -24,80 +25,103 @@ export default function DateRangeSelector({ value, onChange }: Props) {
     const range = getDateRangeForPreset(preset);
     const newRange = { ...range, preset };
     setPendingRange(newRange);
-    // Apply immediately for presets (including custom to switch to custom mode)
     onChange(newRange);
+    if (preset !== 'custom') {
+      setIsOpen(false);
+    }
   };
 
   const handleApplyCustomRange = () => {
     onChange(pendingRange);
+    setIsOpen(false);
+  };
+
+  const getSelectedLabel = () => {
+    const selected = presets.find(p => p.value === value.preset);
+    return selected?.label || 'Select Period';
   };
 
   return (
-    <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
-      <div className="flex flex-wrap gap-2">
-        {presets.map((preset) => (
-          <button
-            key={preset.value}
-            onClick={() => handlePresetChange(preset.value)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              value.preset === preset.value
-                ? 'text-white'
-                : 'text-zinc-300'
-            }`}
-            style={{
-              background: value.preset === preset.value ? 'var(--accent-blue)' : '#27272a',
-            }}
-            onMouseEnter={(e) => {
-              if (value.preset !== preset.value) {
-                e.currentTarget.style.background = '#3f3f46';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (value.preset !== preset.value) {
-                e.currentTarget.style.background = '#27272a';
-              }
-            }}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
+    <div className="relative">
+      {/* Compact Dropdown Button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:border-slate-600 transition-colors text-sm text-white"
+      >
+        <Calendar className="w-4 h-4 text-slate-400" />
+        <span className="font-medium">{getSelectedLabel()}</span>
+        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
 
-      {value.preset === 'custom' && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <input
-            type="date"
-            value={pendingRange.startDate.toISOString().split('T')[0]}
-            onChange={(e) =>
-              setPendingRange({
-                ...pendingRange,
-                startDate: new Date(e.target.value),
-              })
-            }
-            className="px-3 py-2 rounded text-white text-sm"
-            style={{ background: '#27272a', border: '1px solid var(--border)' }}
+      {/* Dropdown Menu */}
+      {isOpen && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() => setIsOpen(false)}
           />
-          <span className="text-zinc-400">to</span>
-          <input
-            type="date"
-            value={pendingRange.endDate.toISOString().split('T')[0]}
-            onChange={(e) =>
-              setPendingRange({
-                ...pendingRange,
-                endDate: new Date(e.target.value),
-              })
-            }
-            className="px-3 py-2 rounded text-white text-sm"
-            style={{ background: '#27272a', border: '1px solid var(--border)' }}
-          />
-          <Button
-            onClick={handleApplyCustomRange}
-            size="sm"
-            className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20"
-          >
-            Apply
-          </Button>
-        </div>
+
+          {/* Dropdown Content */}
+          <div className="absolute top-full left-0 mt-2 z-20 min-w-[280px] rounded-lg bg-slate-900 border border-slate-700/50 shadow-xl overflow-hidden">
+            {/* Preset Options */}
+            <div className="p-2">
+              {presets.map((preset) => (
+                <button
+                  key={preset.value}
+                  onClick={() => handlePresetChange(preset.value)}
+                  className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    value.preset === preset.value
+                      ? 'bg-teal-500/10 text-teal-400'
+                      : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Custom Date Inputs */}
+            {value.preset === 'custom' && (
+              <div className="border-t border-slate-700/50 p-3 space-y-3">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">From</label>
+                  <input
+                    type="date"
+                    value={pendingRange.startDate.toISOString().split('T')[0]}
+                    onChange={(e) =>
+                      setPendingRange({
+                        ...pendingRange,
+                        startDate: new Date(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-md bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-teal-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">To</label>
+                  <input
+                    type="date"
+                    value={pendingRange.endDate.toISOString().split('T')[0]}
+                    onChange={(e) =>
+                      setPendingRange({
+                        ...pendingRange,
+                        endDate: new Date(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-md bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-teal-500"
+                  />
+                </div>
+                <button
+                  onClick={handleApplyCustomRange}
+                  className="w-full px-3 py-2 rounded-md bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white text-sm font-medium transition-colors"
+                >
+                  Apply Custom Range
+                </button>
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

@@ -16,7 +16,7 @@ import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing
 import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
 import { SkeletonCard, SkeletonSankey } from '@/app/components/ui/skeleton';
-import { BarChart3, Settings, TrendingUp, PieChart, Filter, AlertCircle, Menu, X, Receipt, Wallet, Info } from 'lucide-react';
+import { BarChart3, Settings, TrendingUp, PieChart, AlertCircle, Menu, X, Receipt, Wallet, Info } from 'lucide-react';
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import SyncStatus from '@/app/components/SyncStatus';
@@ -266,10 +266,11 @@ export default function CashFlowPage() {
           </div>
         )}
 
-        {/* Page Title */}
+        {/* Page Title with Date Filter */}
         <div className="border-b border-slate-800/50 bg-slate-950/30">
-          <div className="px-4 sm:px-6 py-4">
+          <div className="px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
             <h1 className="text-2xl font-bold text-white">Cash Flow</h1>
+            {hasData && <DateRangeSelector value={dateRange} onChange={setDateRange} />}
           </div>
         </div>
 
@@ -311,17 +312,6 @@ export default function CashFlowPage() {
             </div>
           ) : (
             <>
-              {/* Date Range Controls */}
-              <Card className="bg-slate-900/50 border-slate-800/50 backdrop-blur-sm p-4 sm:p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/20">
-                    <Filter className="w-5 h-5 text-white" />
-                  </div>
-                  <h2 className="text-base sm:text-lg font-semibold text-white">Filter by Date Range</h2>
-                </div>
-                <DateRangeSelector value={dateRange} onChange={setDateRange} />
-              </Card>
-
               {/* Cash Flow Visualization */}
               {sankeyData && (() => {
                 // Calculate totals (excluding Savings)

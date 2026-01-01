@@ -5,30 +5,36 @@ export function getDateRangeForPreset(preset: DatePreset): {
   endDate: Date;
 } {
   const today = new Date();
-  // Normalize to end of day for endDate (23:59:59.999)
-  const endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
   let startDate: Date;
+  let endDate: Date;
 
   switch (preset) {
     case 'current-month':
       // First day of current month at midnight
       startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+      // End of today (23:59:59.999)
+      endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
       break;
-    case 'last-30-days':
-      // 30 days ago at midnight
-      const date30DaysAgo = new Date(today);
-      date30DaysAgo.setDate(today.getDate() - 30);
-      startDate = new Date(date30DaysAgo.getFullYear(), date30DaysAgo.getMonth(), date30DaysAgo.getDate(), 0, 0, 0, 0);
+    case 'last-month':
+      // First day of last month at midnight
+      const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      startDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), 1, 0, 0, 0, 0);
+      // Last day of last month at end of day
+      endDate = new Date(today.getFullYear(), today.getMonth(), 0, 23, 59, 59, 999);
       break;
     case 'last-3-months':
       // 3 months ago at midnight
       const date3MonthsAgo = new Date(today);
       date3MonthsAgo.setMonth(today.getMonth() - 3);
       startDate = new Date(date3MonthsAgo.getFullYear(), date3MonthsAgo.getMonth(), date3MonthsAgo.getDate(), 0, 0, 0, 0);
+      // End of today (23:59:59.999)
+      endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
       break;
     case 'custom':
       // Return current defaults, will be overridden by user input
       startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+      // End of today (23:59:59.999)
+      endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
       break;
   }
 

@@ -63,7 +63,7 @@ export default function DateRangeSelector({ value, onChange }: Props) {
           />
 
           {/* Dropdown Content */}
-          <div className="absolute top-full left-0 mt-2 z-20 min-w-[280px] rounded-lg bg-slate-900 border border-slate-700/50 shadow-xl overflow-hidden">
+          <div className="absolute top-full right-0 mt-2 z-20 min-w-[280px] rounded-lg bg-slate-900 border border-slate-700/50 shadow-xl overflow-hidden">
             {/* Preset Options */}
             <div className="p-2">
               {presets.map((preset) => (

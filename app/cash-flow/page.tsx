@@ -116,20 +116,45 @@ export default function CashFlowPage() {
   const hasData = transactions.length > 0 && categories.length > 0;
   const isDemo = !user && hasData;
 
+  console.log('[CashFlowPage] Render state:', {
+    hasUser: !!user,
+    transactionCount: transactions.length,
+    categoryCount: categories.length,
+    hasData,
+    isDemo,
+    loading,
+  });
+
   // Auto-refresh if data is stale (14+ days old)
   useEffect(() => {
+    console.log('[CashFlowPage] Auto-refresh useEffect triggered');
+
     const checkAndRefresh = async () => {
+      console.log('[CashFlowPage] Checking auto-refresh conditions:', {
+        hasUser: !!user,
+        hasData,
+        isStale: user && hasData ? isDataStale() : false,
+        isAutoRefreshing,
+        loading,
+      });
+
       if (user && hasData && isDataStale() && !isAutoRefreshing && !loading) {
+        console.log('[CashFlowPage] Starting auto-refresh...');
         setIsAutoRefreshing(true);
         const success = await refreshInBackground();
 
         if (success) {
+          console.log('[CashFlowPage] Auto-refresh successful');
           toast.success('Data refreshed successfully');
         } else {
-          toast.error('Failed to refresh data. Showing cached data.');
+          console.log('[CashFlowPage] Auto-refresh failed - using cached data');
+          // Don't show error toast - silently use cached data
+          // User can manually refresh from Configure page if needed
         }
 
         setIsAutoRefreshing(false);
+      } else {
+        console.log('[CashFlowPage] Skipping auto-refresh');
       }
     };
 
@@ -254,10 +279,12 @@ export default function CashFlowPage() {
                 {user ? (
                   <UserMenu />
                 ) : (
-                  <Button onClick={handleLoadSample} size="sm" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
-                    <span className="sm:hidden">Sample</span>
-                    <span className="hidden sm:inline">Load Sample Data</span>
-                  </Button>
+                  !hasData && (
+                    <Button onClick={handleLoadSample} size="sm" className="bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
+                      <span className="sm:hidden">Sample</span>
+                      <span className="hidden sm:inline">Load Sample Data</span>
+                    </Button>
+                  )
                 )}
               </div>
             </div>
@@ -322,15 +349,20 @@ export default function CashFlowPage() {
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-white mb-4">No Data Loaded</h2>
                 <p className="text-slate-400 mb-6 text-sm sm:text-base">
-                  Get started by loading sample data or configure your Tiller data source to begin visualizing your cash flow.
+                  {user
+                    ? 'No cached data found. Click "Refresh Data" to load your data from Google Sheets.'
+                    : 'Get started by loading sample data or configure your Tiller data source to begin visualizing your cash flow.'
+                  }
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                  <Button onClick={handleLoadSample} size="lg" className="w-full sm:w-auto bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
-                    Load Sample Data
-                  </Button>
+                  {!user && (
+                    <Button onClick={handleLoadSample} size="lg" className="w-full sm:w-auto bg-gradient-to-r from-teal-500 via-cyan-500 to-purple-500 hover:from-teal-600 hover:via-cyan-600 hover:to-purple-600 text-white shadow-lg shadow-teal-500/20">
+                      Load Sample Data
+                    </Button>
+                  )}
                   <Link href="/configure" className="w-full sm:w-auto">
                     <Button size="lg" variant="outline" className="w-full border-slate-700 text-slate-300 hover:bg-slate-800/50 hover:text-white">
-                      Configure Data Source
+                      {user ? 'Refresh Data' : 'Configure Data Source'}
                     </Button>
                   </Link>
                 </div>

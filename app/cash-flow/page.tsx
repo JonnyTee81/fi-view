@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { createClient } from '@/lib/supabase/client';
@@ -9,6 +9,7 @@ import FlowSummary from '@/app/components/Visualization/FlowSummary';
 import CategoryCallouts from '@/app/components/Visualization/CategoryCallouts';
 import UnassignedTransactions from '@/app/components/Visualization/UnassignedTransactions';
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
+import RefreshBanner from '@/app/components/RefreshBanner';
 import { useData } from '@/app/contexts/DataContext';
 import { useDateRange } from '@/hooks/useDateRange';
 import { useSankeyData } from '@/hooks/useSankeyData';
@@ -20,6 +21,7 @@ import { BarChart3, Settings, TrendingUp, PieChart, AlertCircle, Menu, X, Receip
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import SyncStatus from '@/app/components/SyncStatus';
+import { toast } from 'sonner';
 import {
   extractSpreadsheetId,
   listSheets,
@@ -42,8 +44,9 @@ export default function CashFlowPage() {
   const [showSavings, setShowSavings] = useState(true);
   const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
-  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets, loading } = useData();
+  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets, loading, refreshInBackground, isDataStale } = useData();
   const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
 
   const handleLoadSample = () => {
@@ -112,6 +115,26 @@ export default function CashFlowPage() {
 
   const hasData = transactions.length > 0 && categories.length > 0;
   const isDemo = !user && hasData;
+
+  // Auto-refresh if data is stale (14+ days old)
+  useEffect(() => {
+    const checkAndRefresh = async () => {
+      if (user && hasData && isDataStale() && !isAutoRefreshing && !loading) {
+        setIsAutoRefreshing(true);
+        const success = await refreshInBackground();
+
+        if (success) {
+          toast.success('Data refreshed successfully');
+        } else {
+          toast.error('Failed to refresh data. Showing cached data.');
+        }
+
+        setIsAutoRefreshing(false);
+      }
+    };
+
+    checkAndRefresh();
+  }, [user, hasData, isDataStale, refreshInBackground, loading]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
@@ -240,6 +263,9 @@ export default function CashFlowPage() {
             </div>
           </div>
         </header>
+
+        {/* Auto-Refresh Banner */}
+        <RefreshBanner isRefreshing={isAutoRefreshing} />
 
         {/* Demo Banner */}
         {isDemo && (

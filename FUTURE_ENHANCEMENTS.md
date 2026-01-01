@@ -14,10 +14,11 @@ This document tracks planned enhancements and features for VizFlow for Tiller.
 - ✅ **Privacy Policy Page**: Comprehensive privacy documentation
 - ✅ **Protected Routes**: Middleware-based route protection
 
-### Google Sheets Integration (December 2024)
+### Google Sheets Integration (December 2024 - January 2025)
 - ✅ **Direct Google Sheets Connection**: OAuth-based read access to Tiller spreadsheets
 - ✅ **Auto-Load for Returning Users**: Saved Google Sheets URL auto-populates
 - ✅ **Manual Refresh**: Sync button to pull latest data from Google Sheets
+- ✅ **Auto-Refresh for Stale Data**: Automatically refreshes data in background if 14+ days old
 - ✅ **Smart Configure Page UI**: Different UI for new vs returning users
 
 ### Bug Fixes (December 2024)
@@ -70,15 +71,49 @@ These are small improvements that can be completed quickly:
 
 ## Comparison & Analytics
 
-### Period-over-Period Comparison
+### Auto-Refresh for Stale Data ✅ COMPLETED
+- **Status**: ✅ Complete (January 2025)
+- **Description**: Automatically refresh data from Google Sheets when returning user's data is 14+ days old
+- **Implementation Details**:
+  - ✅ Added `isDataStale()` method to DataContext (checks if last sync ≥ 14 days old)
+  - ✅ Added `refreshInBackground()` method to DataContext (refreshes without loading state)
+  - ✅ Created `RefreshBanner` component showing "Refreshing..." message
+  - ✅ Auto-refresh triggers on Cash Flow page load if data is stale
+  - ✅ Shows cached data immediately while refreshing in background
+  - ✅ Toast notification on success or error
+  - ✅ On error: keeps cached data visible, shows error toast
+  - ✅ 14-day threshold is hardcoded (can be made configurable later)
+- **User Experience**:
+  - User sees cached data immediately (no waiting)
+  - Small banner shows refresh is happening
+  - Success/error notification when done
+  - If refresh fails, cached data remains usable
+
+### Period-over-Period Comparison ✅ COMPLETED
+- **Status**: ✅ Complete (January 2025)
 - **Description**: Add comparison values and percentages to show if Income, Spending, and Net Savings have gone up or down compared to the previous period
+- **Implementation Details**:
+  - ✅ Created `periodComparison.ts` utility to calculate previous period metrics
+  - ✅ Added previous period income/spending props to FlowSummary component
+  - ✅ Display percentage change with up/down arrows and color coding
+  - ✅ Shows trending indicators on all four summary cards
+  - ✅ Previous period calculated dynamically based on current date range selection
+
+### Background Sparklines for Summary Cards
+- **Description**: Add subtle background sparkline charts to Summary Cards showing trend over the last 6-12 periods
 - **Implementation Notes**:
-  - Add a toggle or automatic detection for comparison period (e.g., previous month, same month last year)
-  - Display delta values with up/down arrows and color coding (green for positive, red for negative)
-  - Show percentage change alongside absolute dollar amounts
-  - Add comparison context to FlowSummary component
-- **Priority**: High
+  - Add lightweight sparkline component (could use recharts or custom SVG)
+  - Display 6-12 data points showing historical trend behind the gradient background
+  - Make sparklines subtle/semi-transparent to not distract from primary metric
+  - Use white/light color at low opacity to work with existing gradients
+  - Store historical period data for sparkline rendering
+  - Consider adding tooltip on sparkline hover showing historical values
+- **Priority**: Medium
 - **Estimated Effort**: Medium
+- **Files to Modify**:
+  - `app/components/Visualization/FlowSummary.tsx` - Add sparkline rendering
+  - `lib/utils/periodComparison.ts` - Extend to calculate multiple historical periods
+  - May need to cache historical aggregated data for performance
 
 ## User Interface Enhancements
 

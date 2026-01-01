@@ -20,6 +20,8 @@ interface DataContextType {
   saveToCache: () => Promise<void>;
   loadFromCache: () => Promise<void>;
   loadFromGoogleSheets: () => Promise<void>;
+  refreshInBackground: () => Promise<boolean>;
+  isDataStale: () => boolean;
   loading: boolean;
   lastSyncTime: Date | null;
   setLastSyncTime: (time: Date | null) => void;
@@ -142,6 +144,69 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const isDataStale = () => {
+    if (!lastSyncTime || !user) return false;
+
+    const now = new Date();
+    const daysSinceSync = (now.getTime() - lastSyncTime.getTime()) / (1000 * 60 * 60 * 24);
+
+    return daysSinceSync >= 14;
+  };
+
+  const refreshInBackground = async (): Promise<boolean> => {
+    if (!user) return false;
+
+    try {
+      // Get user's saved Google Sheet settings
+      const response = await fetch('/api/user-settings');
+
+      if (!response.ok) {
+        return false;
+      }
+
+      const { data: settings } = await response.json();
+
+      if (!settings?.google_sheet_id) {
+        return false;
+      }
+
+      // Fetch sheets to get available sheets
+      const sheets = await listSheets(settings.google_sheet_id);
+
+      // Find transactions and categories sheets
+      const transactionsSheet = sheets.find((s) =>
+        s.name.toLowerCase().includes('transaction')
+      );
+      const categoriesSheet = sheets.find((s) =>
+        s.name.toLowerCase().includes('categor')
+      );
+
+      if (!transactionsSheet || !categoriesSheet) {
+        return false;
+      }
+
+      // Fetch fresh data from Google Sheets (in background, no loading state)
+      const transactionsData = await fetchSheetData(settings.google_sheet_id, transactionsSheet.name);
+      const freshTransactions = parseTransactionsFromSheet(transactionsData);
+      setTransactions(freshTransactions);
+
+      const categoriesData = await fetchSheetData(settings.google_sheet_id, categoriesSheet.name);
+      const freshCategories = parseCategoriesFromSheet(categoriesData);
+      setCategories(freshCategories);
+
+      // Update last sync time
+      setLastSyncTime(new Date());
+
+      // Cache the fresh data
+      await saveToCache();
+
+      return true;
+    } catch (error) {
+      console.error('Background refresh failed:', error);
+      return false;
+    }
+  };
+
   const clearData = () => {
     setTransactions([]);
     setCategories([]);
@@ -166,6 +231,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         saveToCache,
         loadFromCache,
         loadFromGoogleSheets,
+        refreshInBackground,
+        isDataStale,
         loading,
         lastSyncTime,
         setLastSyncTime,

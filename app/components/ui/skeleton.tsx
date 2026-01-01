@@ -12,13 +12,16 @@ export function Skeleton({
 
 export function SkeletonCard() {
   return (
-    <div className="p-6 rounded-lg bg-slate-900/50 border border-slate-800/50 backdrop-blur-sm space-y-4">
-      <div className="flex items-center gap-3">
-        <Skeleton className="w-10 h-10 rounded-lg" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-6 w-32" />
+    <div className="relative overflow-hidden rounded-2xl p-6 bg-slate-800/50 shadow-lg">
+      <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16"></div>
+      <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/5 rounded-full -ml-12 -mb-12"></div>
+      <div className="relative space-y-4">
+        <div className="flex items-center gap-2">
+          <Skeleton className="w-10 h-10 rounded-lg" />
+          <Skeleton className="ml-auto h-4 w-16" />
         </div>
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-32" />
       </div>
     </div>
   );

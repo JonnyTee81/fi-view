@@ -27,6 +27,7 @@ import {
   parseTransactionsFromSheet,
   parseCategoriesFromSheet,
 } from '@/lib/googleSheets/supabaseClient';
+import { calculatePeriodMetrics } from '@/lib/utils/periodComparison';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: true },
@@ -277,7 +278,8 @@ export default function CashFlowPage() {
           {loading ? (
             /* Loading State */
             <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <SkeletonCard />
                 <SkeletonCard />
                 <SkeletonCard />
                 <SkeletonCard />
@@ -334,6 +336,9 @@ export default function CashFlowPage() {
 
                 const totalSpending = spendingLinks.reduce((sum, link) => sum + link.value, 0);
 
+                // Calculate previous period metrics for comparison
+                const periodMetrics = calculatePeriodMetrics(transactions, dateRange);
+
                 // Format date range
                 const formatDate = (date: Date) => {
                   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -354,9 +359,12 @@ export default function CashFlowPage() {
                     </div>
 
                     {/* Income, Spending, Net Summary */}
-                    <Card className="bg-slate-900/50 border-slate-800/50 backdrop-blur-sm p-4 sm:p-6">
-                      <FlowSummary totalIncome={totalIncome} totalSpending={totalSpending} />
-                    </Card>
+                    <FlowSummary
+                      totalIncome={totalIncome}
+                      totalSpending={totalSpending}
+                      previousIncome={periodMetrics.previous.income}
+                      previousSpending={periodMetrics.previous.spending}
+                    />
 
                     {/* Category Callouts */}
                     <Card className="bg-slate-900/50 border-slate-800/50 backdrop-blur-sm p-4 sm:p-6">

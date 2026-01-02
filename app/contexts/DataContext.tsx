@@ -10,6 +10,7 @@ import {
   parseTransactionsFromSheet,
   parseCategoriesFromSheet,
 } from '@/lib/googleSheets/supabaseClient';
+import { retryWithBackoff, normalizeError, logError } from '@/lib/utils/errorHandler';
 
 interface DataContextType {
   transactions: Transaction[];
@@ -59,43 +60,56 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     setLoading(true);
     try {
-      // Load cached data
-      const response = await fetch('/api/cache-data');
-      const data = await response.json();
+      await retryWithBackoff(
+        async () => {
+          // Load cached data
+          const response = await fetch('/api/cache-data');
+          if (!response.ok) {
+            throw new Error(`Failed to load cache: ${response.statusText}`);
+          }
+          const data = await response.json();
 
-      if (data.transactions && data.transactions.length > 0) {
-        // Convert cached data back to Transaction type
-        const loadedTransactions: Transaction[] = data.transactions.map((t: any) => ({
-          date: new Date(t.date),
-          description: t.description,
-          category: t.category,
-          amount: parseFloat(t.amount),
-          account: t.account,
-        }));
-        setTransactions(loadedTransactions);
-      }
+          if (data.transactions && data.transactions.length > 0) {
+            // Convert cached data back to Transaction type
+            const loadedTransactions: Transaction[] = data.transactions.map((t: any) => ({
+              date: new Date(t.date),
+              description: t.description,
+              category: t.category,
+              amount: parseFloat(t.amount),
+              account: t.account,
+            }));
+            setTransactions(loadedTransactions);
+          }
 
-      if (data.categories && data.categories.length > 0) {
-        // Convert cached data back to Category type
-        const loadedCategories: Category[] = data.categories.map((c: any) => ({
-          category: c.category,
-          group: c.group_name,
-          type: c.type as 'Income' | 'Expense',
-          hideFromReports: c.hide_from_reports,
-        }));
-        setCategories(loadedCategories);
-      }
+          if (data.categories && data.categories.length > 0) {
+            // Convert cached data back to Category type
+            const loadedCategories: Category[] = data.categories.map((c: any) => ({
+              category: c.category,
+              group: c.group_name,
+              type: c.type as 'Income' | 'Expense',
+              hideFromReports: c.hide_from_reports,
+            }));
+            setCategories(loadedCategories);
+          }
 
-      // Load last sync time from user settings
-      const settingsResponse = await fetch('/api/user-settings');
-      if (settingsResponse.ok) {
-        const { data: settings } = await settingsResponse.json();
-        if (settings?.last_sync_time) {
-          setLastSyncTime(new Date(settings.last_sync_time));
+          // Load last sync time from user settings
+          const settingsResponse = await fetch('/api/user-settings');
+          if (settingsResponse.ok) {
+            const { data: settings } = await settingsResponse.json();
+            if (settings?.last_sync_time) {
+              setLastSyncTime(new Date(settings.last_sync_time));
+            }
+          }
+        },
+        {
+          maxRetries: 2,
+          initialDelay: 1000,
         }
-      }
+      );
     } catch (error) {
-      console.error('Error loading from cache:', error);
+      const appError = normalizeError(error);
+      logError(appError, 'loadFromCache');
+      console.error('Error loading from cache:', appError.userMessage);
     } finally {
       setLoading(false);
     }

@@ -117,6 +117,50 @@ These are small improvements that can be completed quickly:
 
 ## User Interface Enhancements
 
+### Global Date Range Picker
+- **Description**: Create a global date range selector that can be applied to any dashboard view as new views are created
+- **Implementation Notes**:
+  - Extract date range state into a global context accessible by all dashboard pages
+  - Create a shared DateRangeSelector component with consistent styling
+  - Persist selected date range in URL query params or local storage
+  - Allow each dashboard view to subscribe to global date range changes
+  - Add "Reset to Default" option
+  - Consider adding quick preset buttons (Last 7 days, Last 30 days, YTD, etc.)
+- **Priority**: High
+- **Estimated Effort**: Low-Medium
+- **Files to Create/Modify**:
+  - Create `contexts/DateRangeContext.tsx` for global date range state
+  - Modify `app/components/Controls/DateRangeSelector.tsx` to use global context
+  - Update all dashboard pages to consume global date range
+
+### User Profile Improvements
+- **Description**: Expand user profile capabilities with editable fields and preferences
+- **Implementation Notes**:
+  - Add ability to edit display name, timezone, currency preference
+  - Add profile photo upload/update functionality
+  - Add notification preferences (email, in-app)
+  - Add default dashboard preference (which page loads on login)
+  - Add custom date format preference
+  - Persist all preferences to `user_settings` table
+  - Add validation for all editable fields
+- **Priority**: Medium
+- **Estimated Effort**: Medium
+- **Files to Modify**:
+  - `app/account/page.tsx` - Add edit functionality for profile fields
+  - `supabase/migrations/` - Add new columns to user_settings table
+  - `app/contexts/AuthContext.tsx` - Potentially add user preferences to context
+
+### Global Footer with Privacy Link ✅ COMPLETED
+- **Status**: ✅ Complete (January 2025)
+- **Description**: Add a consistent footer to all pages with privacy link and other important links
+- **Implementation Details**:
+  - ✅ Created shared `Footer.tsx` component with responsive design
+  - ✅ Includes Privacy Policy link, Support email, Built with Claude Code attribution
+  - ✅ Added copyright notice and version number (v1.0.0)
+  - ✅ Footer is responsive (stacks vertically on mobile)
+  - ✅ Uses subtle dark theme styling consistent with app design
+  - ✅ Added to all pages: homepage, configure, account, cash-flow, privacy, onboarding
+
 ### Dark Mode / Light Mode Toggle
 - **Description**: Allow users to switch between dark and light color themes
 - **Implementation Notes**:
@@ -273,6 +317,153 @@ These are small improvements that can be completed quickly:
 - Unassigned Transactions Management
 - Query Optimization
 - Multi-sheet support
+
+---
+
+## Testing & Quality Assurance
+
+### Create Test Flows for New and Returning Users
+- **Description**: Establish comprehensive test flows to ensure smooth user experience for both new users and returning users
+- **Implementation Notes**:
+  - **New User Flow Testing**:
+    - Sign up with Google OAuth → Should redirect to onboarding
+    - Complete onboarding by connecting Google Sheets → Should save settings and redirect to cash-flow
+    - Skip onboarding → Should redirect to cash-flow with empty state
+    - Load sample data → Should populate dashboard with demo data
+    - Test error handling (invalid Google Sheets URL, permission denied, etc.)
+  - **Returning User Flow Testing**:
+    - Sign in with Google → Should auto-load saved Google Sheets settings
+    - Dashboard loads with cached data → Should display last synced data immediately
+    - Auto-refresh for stale data (14+ days) → Should refresh in background
+    - Manual refresh → Should sync latest data from Google Sheets
+    - Account page → Should display correct user info and settings
+  - **Edge Cases to Test**:
+    - User revokes Google Sheets access mid-session
+    - Network errors during data fetch
+    - Large datasets (10,000+ transactions)
+    - Missing or corrupted cached data
+    - Multiple browser tabs/devices simultaneously
+- **Testing Tools**:
+  - Manual QA testing checklist
+  - Automated E2E tests with Playwright or Cypress
+  - Unit tests for critical data processing functions
+- **Priority**: High
+- **Estimated Effort**: Medium
+- **Files to Create**:
+  - `tests/e2e/new-user-flow.spec.ts` - E2E tests for new user journey
+  - `tests/e2e/returning-user-flow.spec.ts` - E2E tests for returning user journey
+  - `tests/unit/dataProcessing.test.ts` - Unit tests for data transformation
+  - `docs/QA_CHECKLIST.md` - Manual testing checklist
+
+### Create Test Flows for Fetching and Caching Google Sheets Data
+- **Description**: Comprehensive testing for the Google Sheets integration and caching mechanisms
+- **Implementation Notes**:
+  - **Google Sheets Fetching Tests**:
+    - OAuth token acquisition and refresh
+    - Listing available sheets in a spreadsheet
+    - Fetching data from Transactions sheet
+    - Fetching data from Categories sheet
+    - Parsing raw sheet data into app format
+    - Handling malformed data (missing columns, incorrect types)
+    - Rate limiting and quota management
+    - Large spreadsheets (100,000+ rows)
+  - **Caching Tests**:
+    - Save transactions and categories to database
+    - Load cached data on subsequent sessions
+    - Cache invalidation on manual refresh
+    - Retention policy enforcement (30 days, 90 days, forever, manual)
+    - Cache corruption recovery
+    - Concurrent cache updates from multiple sessions
+  - **Sync Logic Tests**:
+    - Initial sync (no cache exists)
+    - Incremental updates (cache exists, data changed)
+    - Full refresh (manual override)
+    - Auto-refresh for stale data (14+ days old)
+    - Conflict resolution (cache vs. fresh data)
+  - **Error Handling Tests**:
+    - Network timeouts during fetch
+    - Invalid Google Sheets URL
+    - Spreadsheet not found (deleted or moved)
+    - Permission denied (user revoked access)
+    - Database connection failures
+    - Retry logic with exponential backoff
+- **Testing Tools**:
+  - Mock Google Sheets API responses for unit tests
+  - Test database for integration tests
+  - Network simulation tools for timeout/failure scenarios
+- **Priority**: High
+- **Estimated Effort**: Medium-High
+- **Files to Create**:
+  - `tests/integration/google-sheets.test.ts` - Integration tests for Google Sheets API
+  - `tests/integration/caching.test.ts` - Integration tests for cache logic
+  - `tests/unit/errorHandler.test.ts` - Unit tests for error normalization and retry logic
+  - `tests/mocks/googleSheetsApi.ts` - Mock Google Sheets API for testing
+
+### Explore How to Make Application Scalable for More Users
+- **Description**: Research and implement scalability improvements to handle growth from hundreds to thousands of users
+- **Current Limitations**:
+  - Single-region Supabase database (potential latency for global users)
+  - No CDN for static assets
+  - No connection pooling or query optimization
+  - Limited monitoring and observability
+  - No auto-scaling infrastructure
+- **Areas to Explore**:
+  - **Database Scalability**:
+    - Connection pooling (Supabase Pooler or pgBouncer)
+    - Read replicas for geographically distributed users
+    - Partitioning large tables (e.g., transactions by date range)
+    - Database indexing optimization for common queries
+    - Query performance monitoring and slow query analysis
+  - **Application Scalability**:
+    - Edge caching with Vercel Edge Network or Cloudflare
+    - Static page generation (SSG) for homepage and privacy page
+    - Incremental Static Regeneration (ISR) for dashboard pages
+    - API route optimization and caching
+    - Lazy loading and code splitting for client bundles
+  - **Data Processing Scalability**:
+    - Move heavy data transformations to server-side API routes
+    - Background job processing for large dataset imports
+    - Streaming data processing for large Google Sheets
+    - Caching processed Sankey data (not just raw transactions)
+  - **Monitoring & Observability**:
+    - Application Performance Monitoring (APM) with Sentry or DataDog
+    - Database query monitoring with Supabase Dashboard
+    - Real User Monitoring (RUM) for frontend performance
+    - Error tracking and alerting
+    - Usage analytics to identify bottlenecks
+  - **Infrastructure & DevOps**:
+    - Auto-scaling on Vercel (already provided)
+    - Database backup and disaster recovery strategy
+    - Rate limiting and DDoS protection
+    - Multi-region deployment for global users
+  - **Cost Optimization**:
+    - Supabase pricing tiers (current: Free tier limits)
+    - Vercel pricing (current: Hobby tier)
+    - Google Sheets API quota management (10,000 reads/day per user)
+    - Database storage costs (cached data retention policies)
+- **Implementation Priority**:
+  1. **Immediate** (Support 100-500 users):
+     - Add database indexes for common queries
+     - Implement connection pooling
+     - Add basic monitoring (Sentry for errors)
+     - Optimize data processing (useMemo, React.memo)
+  2. **Short-term** (Support 500-2,000 users):
+     - Enable Vercel Edge caching
+     - Add API route caching
+     - Implement query optimization
+     - Add usage analytics
+  3. **Long-term** (Support 2,000+ users):
+     - Multi-region database replicas
+     - Background job processing
+     - Advanced caching strategies
+     - Load testing and capacity planning
+- **Priority**: Medium (plan now, implement as needed)
+- **Estimated Effort**: High (ongoing effort)
+- **Files to Create/Modify**:
+  - `docs/SCALABILITY.md` - Scalability strategy and benchmarks
+  - `supabase/migrations/add-indexes.sql` - Database index optimizations
+  - `lib/utils/monitoring.ts` - Monitoring utilities (if needed)
+  - `next.config.js` - Add caching headers and optimizations
 
 ---
 

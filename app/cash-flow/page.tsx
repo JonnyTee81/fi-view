@@ -30,6 +30,7 @@ import {
   parseCategoriesFromSheet,
 } from '@/lib/googleSheets/supabaseClient';
 import { calculatePeriodMetrics } from '@/lib/utils/periodComparison';
+import Footer from '@/app/components/Footer';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: true },
@@ -436,6 +437,9 @@ export default function CashFlowPage() {
             </>
           )}
         </main>
+
+        {/* Footer */}
+        <Footer />
       </div>
     </div>
   );

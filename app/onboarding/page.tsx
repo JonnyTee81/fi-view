@@ -9,6 +9,7 @@ import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
 import { BarChart3, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import Footer from '@/app/components/Footer';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -135,6 +136,9 @@ export default function OnboardingPage() {
           </div>
         </div>
       </div>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

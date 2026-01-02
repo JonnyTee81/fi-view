@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Button } from '@/app/components/ui/button';
 import { ArrowLeft, Shield, Database, Lock, Trash2, Eye, Share2 } from 'lucide-react';
+import Footer from '@/app/components/Footer';
 
 export default function PrivacyPage() {
   return (
@@ -284,6 +285,9 @@ export default function PrivacyPage() {
           </div>
         </div>
       </div>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

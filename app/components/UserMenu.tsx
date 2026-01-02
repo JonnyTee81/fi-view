@@ -10,7 +10,7 @@ export default function UserMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown when clicking outside
+  // Close dropdown when clicking outside or pressing Escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -18,9 +18,19 @@ export default function UserMenu() {
       }
     }
 
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
+
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+        document.removeEventListener('keydown', handleEscape);
+      };
     }
   }, [isOpen]);
 
@@ -38,7 +48,9 @@ export default function UserMenu() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative flex items-center gap-2 p-1 rounded-full hover:bg-slate-800/50 transition-colors"
-        aria-label="User menu"
+        aria-label={isOpen ? 'Close user menu' : 'Open user menu'}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
       >
         {userAvatar ? (
           <img
@@ -55,7 +67,11 @@ export default function UserMenu() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-lg shadow-xl overflow-hidden z-50">
+        <div
+          className="absolute top-full right-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-lg shadow-xl overflow-hidden z-50"
+          role="menu"
+          aria-label="User account menu"
+        >
           {/* User Info */}
           <div className="p-4 border-b border-slate-700 bg-slate-800/50">
             <div className="flex items-center gap-3">
@@ -85,8 +101,9 @@ export default function UserMenu() {
               href="/cash-flow"
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800/50 hover:text-white transition-colors"
+              role="menuitem"
             >
-              <LayoutDashboard className="w-4 h-4" />
+              <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
               Dashboard
             </Link>
 
@@ -94,8 +111,9 @@ export default function UserMenu() {
               href="/configure"
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800/50 hover:text-white transition-colors"
+              role="menuitem"
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-4 h-4" aria-hidden="true" />
               Configure
             </Link>
 
@@ -103,12 +121,13 @@ export default function UserMenu() {
               href="/account"
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800/50 hover:text-white transition-colors"
+              role="menuitem"
             >
-              <User className="w-4 h-4" />
+              <User className="w-4 h-4" aria-hidden="true" />
               Account
             </Link>
 
-            <div className="border-t border-slate-700 my-2"></div>
+            <div className="border-t border-slate-700 my-2" role="separator"></div>
 
             <button
               onClick={() => {
@@ -116,8 +135,9 @@ export default function UserMenu() {
                 signOut();
               }}
               className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-400 hover:bg-slate-800/50 hover:text-red-300 transition-colors"
+              role="menuitem"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4" aria-hidden="true" />
               Sign Out
             </button>
           </div>

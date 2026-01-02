@@ -10,6 +10,7 @@ import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import { toast } from 'sonner';
 import { Skeleton } from '@/app/components/ui/skeleton';
+import Footer from '@/app/components/Footer';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -530,6 +531,9 @@ export default function AccountPage() {
           </div>
         </div>
       )}
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

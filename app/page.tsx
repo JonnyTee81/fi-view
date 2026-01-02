@@ -9,6 +9,7 @@ import { Button } from '@/app/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { ArrowRight, BarChart3, Zap, Shield, TrendingUp, PieChart, Filter, Loader2 } from 'lucide-react';
 import UserMenu from '@/app/components/UserMenu';
+import Footer from '@/app/components/Footer';
 
 export default function LandingPage() {
   const { user, loading, signInWithGoogle } = useAuth();
@@ -276,34 +277,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/50 backdrop-blur-sm bg-slate-950/30">
-        <div className="container mx-auto px-6 py-12">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500 via-cyan-500 to-purple-500 flex items-center justify-center shadow-lg shadow-teal-500/20">
-                <BarChart3 className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-lg font-bold bg-gradient-to-r from-teal-400 via-cyan-400 to-purple-400 bg-clip-text text-transparent">
-                VizFlow for Tiller
-              </span>
-            </div>
-            <div className="flex items-center gap-8">
-              <Link href="/cash-flow" className="text-slate-400 hover:text-white transition-colors">
-                Dashboard
-              </Link>
-              <Link href="/privacy" className="text-slate-400 hover:text-white transition-colors">
-                Privacy
-              </Link>
-              <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white transition-colors">
-                GitHub
-              </a>
-            </div>
-            <p className="text-slate-500 text-sm">
-              Built with Next.js, React, D3.js, and Tailwind CSS
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

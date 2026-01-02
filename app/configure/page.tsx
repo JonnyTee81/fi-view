@@ -13,6 +13,7 @@ import { ArrowLeft, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import { createClient } from '@/lib/supabase/client';
+import Footer from '@/app/components/Footer';
 
 export default function ConfigurePage() {
   const router = useRouter();
@@ -169,6 +170,9 @@ export default function ConfigurePage() {
           )}
         </div>
       </div>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

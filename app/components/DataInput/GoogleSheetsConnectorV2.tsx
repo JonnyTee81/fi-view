@@ -142,11 +142,19 @@ export default function GoogleSheetsConnectorV2({
           setHasSavedUrl(true);
         }
 
+        // Update last sync time
+        const syncTime = new Date();
+        setLastSyncTime(syncTime);
+
+        // Persist sync time to database
+        await fetch('/api/user-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ last_sync_time: syncTime.toISOString() }),
+        });
+
         // Cache the data
         await saveToCache();
-
-        // Update last sync time
-        setLastSyncTime(new Date());
       }
 
       toast.success(`Successfully loaded ${transactions.length} transactions and ${categories.length} categories`);

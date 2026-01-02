@@ -116,45 +116,19 @@ export default function CashFlowPage() {
   const hasData = transactions.length > 0 && categories.length > 0;
   const isDemo = !user && hasData;
 
-  console.log('[CashFlowPage] Render state:', {
-    hasUser: !!user,
-    transactionCount: transactions.length,
-    categoryCount: categories.length,
-    hasData,
-    isDemo,
-    loading,
-  });
-
   // Auto-refresh if data is stale (14+ days old)
   useEffect(() => {
-    console.log('[CashFlowPage] Auto-refresh useEffect triggered');
-
     const checkAndRefresh = async () => {
-      console.log('[CashFlowPage] Checking auto-refresh conditions:', {
-        hasUser: !!user,
-        hasData,
-        isStale: user && hasData ? isDataStale() : false,
-        isAutoRefreshing,
-        loading,
-      });
-
       if (user && hasData && isDataStale() && !isAutoRefreshing && !loading) {
-        console.log('[CashFlowPage] Starting auto-refresh...');
         setIsAutoRefreshing(true);
         const success = await refreshInBackground();
 
         if (success) {
-          console.log('[CashFlowPage] Auto-refresh successful');
           toast.success('Data refreshed successfully');
-        } else {
-          console.log('[CashFlowPage] Auto-refresh failed - using cached data');
-          // Don't show error toast - silently use cached data
-          // User can manually refresh from Configure page if needed
         }
+        // Silently use cached data on failure
 
         setIsAutoRefreshing(false);
-      } else {
-        console.log('[CashFlowPage] Skipping auto-refresh');
       }
     };
 

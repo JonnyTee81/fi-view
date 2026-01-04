@@ -45,46 +45,47 @@ export default function SyncStatus({ onRefresh }: SyncStatusProps) {
   const statusText = isStale ? 'Data may be outdated' : 'Up to date';
 
   return (
-    <div className="flex items-center gap-3" role="status" aria-live="polite" aria-label="Data synchronization status">
-      {/* Sync Status Indicator */}
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/50 border border-slate-700/50">
-        <div className="flex items-center gap-1.5">
-          <div
-            className={`w-2 h-2 rounded-full ${statusColor} ${isStale ? 'animate-pulse' : ''}`}
-            role="img"
-            aria-label={isStale ? 'Warning: data is outdated' : 'Data is up to date'}
-          ></div>
-          <StatusIcon
-            className={`w-3.5 h-3.5 ${isStale ? 'text-amber-400' : 'text-teal-400'}`}
-            aria-hidden="true"
-          />
-        </div>
-        <div className="flex flex-col">
-          <span className={`text-xs font-medium ${isStale ? 'text-amber-300' : 'text-slate-300'}`}>
-            {statusText}
-          </span>
-          <span className="text-xs text-slate-500">
-            Synced {formatSyncTime(lastSyncTime)}
-          </span>
-        </div>
+    <div
+      className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/50 border border-slate-700/50"
+      role="status"
+      aria-live="polite"
+      aria-label="Data synchronization status"
+    >
+      <div className="flex items-center gap-1.5">
+        <div
+          className={`w-2 h-2 rounded-full ${statusColor} ${isStale ? 'animate-pulse' : ''}`}
+          role="img"
+          aria-label={isStale ? 'Warning: data is outdated' : 'Data is up to date'}
+        ></div>
+        <StatusIcon
+          className={`w-3.5 h-3.5 ${isStale ? 'text-amber-400' : 'text-teal-400'}`}
+          aria-hidden="true"
+        />
+      </div>
+      <div className="flex flex-col">
+        <span className={`text-xs font-medium ${isStale ? 'text-amber-300' : 'text-slate-300'}`}>
+          {statusText}
+        </span>
+        <span className="text-xs text-slate-500">
+          Synced {formatSyncTime(lastSyncTime)}
+        </span>
       </div>
 
-      {/* Refresh Button */}
-      <Button
+      {/* Refresh Icon Button */}
+      <button
         onClick={handleRefresh}
         disabled={isRefreshing}
-        size="sm"
         aria-label={isRefreshing ? 'Syncing data from Google Sheets' : 'Refresh data from Google Sheets'}
-        className={`h-8 px-3 ${
-          isStale
-            ? 'bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-600/50'
-            : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+        className={`ml-1 p-1 rounded-md transition-colors ${
+          isRefreshing
+            ? 'cursor-not-allowed opacity-50'
+            : isStale
+            ? 'text-amber-400 hover:bg-amber-600/20'
+            : 'text-slate-400 hover:bg-slate-700/50 hover:text-slate-300'
         }`}
       >
-        <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-        <span className="hidden sm:inline">{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
-        <span className="sm:hidden">{isRefreshing ? '...' : 'Sync'}</span>
-      </Button>
+        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+      </button>
     </div>
   );
 }

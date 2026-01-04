@@ -11,7 +11,7 @@ import UnassignedTransactions from '@/app/components/Visualization/UnassignedTra
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
 import RefreshBanner from '@/app/components/RefreshBanner';
 import { useData } from '@/app/contexts/DataContext';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useDateRange } from '@/app/contexts/DateRangeContext';
 import { useSankeyData } from '@/hooks/useSankeyData';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
 import { Button } from '@/app/components/ui/button';
@@ -34,6 +34,7 @@ import Footer from '@/app/components/Footer';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: true },
+  { name: 'Portfolio', href: '/portfolio', icon: TrendingUp, active: false },
   { name: 'Transactions', href: '#', icon: Receipt, active: false, comingSoon: true },
   { name: 'Budget', href: '#', icon: Wallet, active: false, comingSoon: true },
 ];

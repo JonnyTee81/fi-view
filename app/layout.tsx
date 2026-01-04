@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DataProvider } from "./contexts/DataContext";
+import { DateRangeProvider } from "./contexts/DateRangeContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Toaster } from "sonner";
 
@@ -34,7 +35,9 @@ export default function RootLayout({
         <ErrorBoundary>
           <AuthProvider>
             <DataProvider>
-              {children}
+              <DateRangeProvider>
+                {children}
+              </DateRangeProvider>
             </DataProvider>
           </AuthProvider>
         </ErrorBoundary>

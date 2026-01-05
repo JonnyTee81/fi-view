@@ -1,38 +1,63 @@
-# VizFlow for Tiller
+# VizFlow - Financial Visualization Dashboard
 
-A web application that visualizes Tiller budget data using interactive Sankey diagrams to show cash flow patterns across income sources and expense categories.
+A modern web application for visualizing Tiller budget data with interactive Sankey diagrams and portfolio tracking. Built with Next.js, React, and D3.js.
 
-**Deployed at:** [Vercel](https://vercel.com) (or your custom domain)
+**Status**: MVP Complete with Cash Flow and Portfolio dashboards
 
 ![Dashboard Preview](requirements/sankey-budget.png)
 
 ## Features
 
-### Core Functionality
-- **Interactive Sankey Diagrams**: Visualize money flow from income sources through expense categories with 3-level hierarchy
+### Cash Flow Dashboard
+- **Interactive Sankey Diagrams**: 3-level hierarchy visualizing money flow from income sources through expense groups to individual categories
 - **Google Sheets Integration**: Direct OAuth connection to your Tiller spreadsheet
+- **Date Range Filtering**: Current month, last month, last 3 months, or custom date ranges
 - **Sample Data Demo**: Try the visualizer without signing in
-- **Date Range Filtering**: View data for current month, last 30 days, last 3 months, or custom ranges
-- **Dark Theme**: Modern, clean UI optimized for extended viewing
+- **Real-time Data Sync**: Manual refresh to pull latest data from Google Sheets
+
+### Portfolio Dashboard ✨ NEW
+- **Portfolio Summary Cards**: Value, Rate of Return, Total Contributions, Employer Match
+- **Portfolio Performance Chart**: Line chart showing growth and contributions over time
+- **Asset Allocation**: Interactive pie chart with per-account filtering
+- **Account Performance Table**: Sortable table with balance, contributions, growth, and ROI metrics
+- **Contribution Progress**: Track 2026 IRS limits for 401k, IRA, and HSA
+- **Portfolio Balance Chart**: Cumulative and per-account balance views
+- **Sample Data**: 2 years of portfolio data across 5 accounts (401k, IRA, HSA, Brokerage)
 
 ### User Management
 - **Google OAuth Authentication**: Secure sign-in with your Google account
 - **Data Persistence**: Your Google Sheets connection and preferences are saved
 - **User Account Page**: View profile, manage Google Sheets URL, configure data retention
-- **Privacy Controls**: Choose how long cached data is retained (forever, 90 days, 30 days, or manual only)
+- **Privacy Controls**: Choose data retention policy (forever, 90 days, 30 days, or manual only)
 - **Account Deletion**: Permanently delete your account and all cached data
 
-## Installation & Setup
+## Quick Start
 
 ### Prerequisites
 
-1. **Supabase Project**: Create a free account at [supabase.com](https://supabase.com)
-2. **Google Cloud Project**: Set up OAuth credentials for Google Sheets API
-3. **Node.js**: Version 20+ required
+- Node.js 20+
+- Supabase account ([supabase.com](https://supabase.com))
+- Google Cloud Project with OAuth credentials
+
+### Installation
+
+```bash
+# Install dependencies
+npm install
+
+# Set up environment variables (see below)
+cp .env.example .env.local
+
+# Run development server
+npm run dev
+
+# Build for production
+npm run build
+```
 
 ### Environment Variables
 
-Create a `.env.local` file in the root directory:
+Create `.env.local` in the root directory:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://[project-id].supabase.co
@@ -42,277 +67,212 @@ SUPABASE_SERVICE_ROLE_KEY=[service-role-key]
 
 ### Database Setup
 
-Run the SQL schema in your Supabase project:
+Run the SQL schema in your Supabase project (located in `/supabase/schema.sql`):
 
-```bash
-# Located in: /supabase/schema.sql
-# Run via Supabase Dashboard → SQL Editor
+```sql
+-- Creates:
+-- - user_settings table
+-- - cached_transactions table
+-- - cached_categories table
+-- - Row Level Security (RLS) policies
 ```
 
-This creates:
-- `user_settings` table (Google Sheets URL, preferences, retention policy)
-- `cached_transactions` table (offline access to transaction data)
-- `cached_categories` table (offline access to category data)
-- Row Level Security (RLS) policies for data isolation
-
-### Local Development
-
-```bash
-# Install dependencies
-npm install
-
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-```
-
-### Deployment to Vercel
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment instructions.
-
-**Quick Deploy:**
-```bash
-vercel --prod
-```
-
-Make sure to add environment variables in Vercel dashboard.
+See [GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md) for Google OAuth setup instructions.
 
 ## Usage
 
-### First-Time User Flow
-
-1. **Visit Homepage**: See the demo and value proposition
-2. **Sign In with Google**: Authenticate using your Google account
-3. **Connect Google Sheet**:
-   - Paste your Tiller Google Sheets URL
-   - Grant read-only access via OAuth
-   - App auto-loads your Transactions and Categories sheets
-4. **View Dashboard**: Interactive Sankey diagram displays your cash flow
-
-### Returning User Flow
+### Cash Flow Dashboard
 
 1. **Sign In**: Use Google OAuth to authenticate
-2. **Auto-Load Data**: Your saved Google Sheets connection loads automatically
-3. **Explore Dashboard**: View up-to-date visualizations
-4. **Manual Refresh**: Click sync button to pull latest data from Google Sheets
+2. **Connect Google Sheet**: Paste your Tiller Google Sheets URL
+3. **Grant Access**: OAuth permission for read-only access to your spreadsheet
+4. **View Dashboard**: Interactive Sankey diagram displays your cash flow
+5. **Filter by Date**: Use date range selector to view different time periods
 
-### Demo Mode (No Sign-In)
+### Portfolio Dashboard
 
-1. **Click "View Demo"** on homepage
-2. **Explore Sample Data**: Interactive dashboard with pre-loaded demo data
-3. **Try Features**: Date filters, spending breakdown, Sankey interactions
-4. **Sign In Banner**: Prompts you to connect your own data
+1. **Navigate to Portfolio**: Click "Portfolio" in the sidebar
+2. **View Summary Cards**: See portfolio value, ROI, contributions, and employer match
+3. **Explore Performance**: Interactive chart showing growth vs contributions
+4. **Check Asset Allocation**: Pie chart with per-account filtering
+5. **Track Contributions**: Progress bars for 2026 IRS limits
 
-### Date Range Controls
+### Demo Mode
 
-Use the date range selector to filter transactions:
-- **Current Month**: Shows current month transactions (midnight to end of day)
-- **Last 30 Days**: Rolling 30-day window
-- **Last 3 Months**: Last quarter view
-- **Custom Range**: Pick specific start and end dates
+- Click "Load Sample Data" on any dashboard to explore with demo data
+- No sign-in required for demo mode
+- Try all features with realistic sample data
 
-### Account Management
-
-Navigate to **Account** page to:
-- View profile information (from Google)
-- Edit Google Sheets URL
-- View cache statistics (transaction/category counts)
-- Configure data retention policy (forever, 90 days, 30 days, manual)
-- Clear cached data
-- Delete account and all data
-
-## Development
-
-### Project Structure
+## Project Structure
 
 ```
 fi-view/
-├── app/                          # Next.js App Router
+├── app/
 │   ├── components/
-│   │   ├── DataInput/           # Google Sheets connector, CSV fallback
-│   │   ├── Layout/              # Sidebar, header, user menu
-│   │   ├── Visualization/       # Sankey diagram (D3.js)
-│   │   └── Controls/            # Date range selector
+│   │   ├── DataInput/              # Google Sheets connector
+│   │   ├── Layout/                 # Sidebar, header, user menu
+│   │   ├── Visualization/          # Sankey diagram (D3.js)
+│   │   ├── Portfolio/              # Portfolio dashboard components
+│   │   └── Controls/               # Date range selector, filters
 │   ├── contexts/
-│   │   ├── AuthContext.tsx      # Supabase authentication state
-│   │   └── DataContext.tsx      # Transaction & category data management
+│   │   ├── AuthContext.tsx         # Authentication state
+│   │   ├── DataContext.tsx         # Transaction/category data
+│   │   └── DateRangeContext.tsx    # Global date range state
 │   ├── api/
-│   │   ├── user-settings/       # User preferences CRUD
-│   │   ├── cache-data/          # Transaction/category caching
-│   │   └── google-sheets/       # Google Sheets data fetching
-│   ├── auth/callback/           # OAuth callback handler
-│   ├── cash-flow/               # Main dashboard page
-│   ├── configure/               # Google Sheets connection setup
-│   ├── account/                 # User account management
-│   ├── privacy/                 # Privacy policy page
-│   ├── page.tsx                 # Homepage
-│   ├── layout.tsx               # Root layout with providers
-│   └── globals.css              # Dark theme styles
+│   │   ├── user-settings/          # User preferences CRUD
+│   │   └── cache-data/             # Data caching endpoints
+│   ├── cash-flow/                  # Cash Flow dashboard page
+│   ├── portfolio/                  # Portfolio dashboard page
+│   ├── account/                    # User account management
+│   └── configure/                  # Google Sheets setup
 ├── lib/
-│   ├── types/                   # TypeScript interfaces
-│   ├── dataProcessing/          # Transformation, validation
-│   ├── utils/                   # Date helpers, formatters
-│   ├── supabase/
-│   │   ├── client.ts            # Client-side Supabase client
-│   │   └── server.ts            # Server-side Supabase client
-│   └── googleSheets/
-│       └── api.ts               # Google Sheets API wrapper
-├── hooks/                        # React custom hooks (useDateRange, useSankeyData)
-├── supabase/
-│   ├── schema.sql               # Database schema
-│   └── migrations/              # Database migrations
-├── middleware.ts                 # Route protection
-└── public/                       # Static assets
+│   ├── types/                      # TypeScript interfaces
+│   │   ├── dateRange.ts
+│   │   └── portfolio.ts
+│   ├── dataProcessing/             # Data transformation
+│   │   ├── sampleData.ts           # Cash flow sample data
+│   │   └── portfolioSampleData.ts  # Portfolio sample data
+│   ├── utils/
+│   │   ├── portfolioCalculations.ts # Portfolio metrics
+│   │   └── dateHelpers.ts
+│   ├── supabase/                   # Supabase clients
+│   └── googleSheets/               # Google Sheets API
+└── supabase/
+    └── schema.sql                  # Database schema
 ```
 
-### Tech Stack
+## Tech Stack
 
-- **Framework**: Next.js 16.1.1 with App Router
+- **Framework**: Next.js 16.1.1 (App Router, Turbopack)
 - **UI**: React 19, TypeScript 5, Tailwind CSS 4
 - **Authentication**: Supabase Auth with Google OAuth
-- **Database**: Supabase PostgreSQL with Row Level Security (RLS)
-- **Data Integration**: Google Sheets API v4 (read-only with OAuth)
-- **Visualization**: D3.js + d3-sankey
-- **Data Processing**: Custom parsers for Google Sheets data
-- **Deployment**: Vercel (serverless functions + static assets)
+- **Database**: Supabase PostgreSQL with Row Level Security
+- **Data Integration**: Google Sheets API v4 (OAuth read-only)
+- **Visualization**:
+  - D3.js + d3-sankey (Cash Flow)
+  - Recharts (Portfolio charts)
+- **Deployment**: Vercel
 
-### Development Commands
+## Development
+
+### Key Commands
 
 ```bash
-# Install dependencies
-npm install
+# Development
+npm run dev          # Start dev server on localhost:3000
 
-# Run development server
-npm run dev
+# Building
+npm run build        # Production build
+npm start            # Start production server
 
-# Build for production
-npm run build
-
-# Start production server locally
-npm start
-
-# Lint code
-npm run lint
-
-# Type check
-npm run type-check
+# Code Quality
+npm run lint         # ESLint
+npm run type-check   # TypeScript validation
 ```
 
-## Architecture
+### Architecture Highlights
 
-### Authentication & Data Flow
+**Authentication Flow**:
+1. Google OAuth via Supabase Auth
+2. Session token stored for Google Sheets API access
+3. User settings loaded from Supabase PostgreSQL
+4. Data fetched from Google Sheets and cached locally
 
-1. **User Signs In**: Google OAuth via Supabase Auth
-2. **Session Created**: Provider token stored for Google Sheets API access
-3. **User Settings Loaded**: Google Sheets URL retrieved from database
-4. **Data Fetched**: Google Sheets API reads Transactions and Categories
-5. **Data Cached**: Stored in Supabase PostgreSQL for offline access
-6. **Visualization Rendered**: D3.js Sankey diagram displays cash flow
+**Cash Flow 3-Level Sankey**:
+- **Level 0**: Income sources
+- **Level 1**: Expense groups
+- **Level 2**: Individual categories
+- **Savings**: Appears at Level 0 (deficit) or Level 2 (surplus)
 
-### 3-Level Sankey Hierarchy
+**Portfolio Data Flow**:
+1. Balance History: Daily/weekly/monthly account snapshots
+2. Contributions: User contributions + employer match
+3. Asset Allocation: Manual per-account asset class breakdown
+4. Calculations: Growth, ROI, contribution progress
 
-**Level 0 (Left)**: Income Sources (Primary Salary, Side Business, etc.)
-**Level 1 (Middle)**: Expense Groups (Bills, Investments, Shopping, etc.)
-**Level 2 (Right)**: Individual Categories (Gas, Electric, Crypto, etc.)
+**Global Date Range**:
+- Shared across all dashboards via React Context
+- Persisted to localStorage
+- Presets: Current month, last month, last 3 months, custom
 
-**Flow Logic**:
-- Income sources flow proportionally to all expense groups
-- Expense groups aggregate to individual categories
-- Savings node appears at Level 0 (deficit) or Level 2 (surplus)
+## Portfolio Dashboard Components
 
-### Database Schema
+### Summary Cards
+- **Portfolio Value**: Total portfolio value with ROI
+- **Rate of Return**: Overall performance percentage
+- **Total Contributions**: User investment total
+- **Employer Match**: Free money total
 
-**user_settings**:
-- `user_id` (UUID, foreign key to auth.users)
-- `google_sheet_url` (TEXT)
-- `google_sheet_id` (TEXT)
-- `google_sheet_name` (TEXT)
-- `default_date_preset` (TEXT)
-- `show_savings` (BOOLEAN)
-- `cache_retention_policy` (TEXT: forever, 90days, 30days, manual)
+All cards feature vibrant gradient backgrounds and hover effects.
 
-**cached_transactions**:
-- `user_id` (UUID, foreign key to auth.users)
-- `date` (DATE)
-- `description` (TEXT)
-- `category` (TEXT)
-- `amount` (DECIMAL)
-- `account` (TEXT)
+### Charts & Visualizations
+1. **Portfolio Performance**: Area chart with growth and contributions
+2. **Asset Allocation**: Pie chart with account filtering
+3. **Portfolio Balance**: Line chart (cumulative/per-account views)
+4. **Contribution Progress**: 2026 IRS limit tracking (401k: $23,500, IRA: $7,000, HSA: $4,300)
+5. **Account Performance Table**: Sortable with all key metrics
 
-**cached_categories**:
-- `user_id` (UUID, foreign key to auth.users)
-- `category` (TEXT)
-- `group_name` (TEXT)
-- `type` (TEXT: Income, Expense, Transfer)
-- `hide_from_reports` (BOOLEAN)
+### Sample Data
+- 5 accounts: 401k (Bob), 401k (Mary), Traditional IRA (Mary), HSA, Brokerage
+- 2 years of balance history (mixed daily/weekly/monthly)
+- Realistic contributions with employer match
+- Asset allocation across US Stocks, International Stocks, Bonds, Cash
 
-All tables have Row Level Security (RLS) enabled to ensure users only access their own data.
+## Security
 
-### Color Scheme
+- **OAuth2 with Google**: No password storage
+- **Row Level Security (RLS)**: Database-level data isolation
+- **HTTPS Enforced**: All traffic encrypted
+- **Environment Variables**: Secure API key management
+- **Read-Only Google Sheets**: Limited OAuth scope
 
-- **Income**: Green spectrum (#10b981 family)
-- **Expenses by Group**:
-  - Taxes: Red (#dc2626)
-  - Housing: Orange (#ea580c)
-  - Savings: Blue (#3b82f6)
-  - Food: Purple (#8b5cf6)
-  - Transportation: Indigo (#6366f1)
-  - Insurance: Pink (#ec4899)
-  - Healthcare: Amber (#f59e0b)
-  - Entertainment: Teal (#14b8a6)
+## Data Privacy
 
-### Data Processing Pipeline
-
-1. **Google Sheets Fetch**: OAuth token used to read Transactions and Categories sheets
-2. **Parsing**: Sheet data converted to typed TypeScript objects
-3. **Validation**: Checks for required columns and valid data types
-4. **Caching**: Data stored in Supabase for offline access (based on retention policy)
-5. **Filtering**: Date range filter applied to transactions
-6. **Transformation**: Aggregates data into Sankey nodes and links (3-level hierarchy)
-7. **Rendering**: D3.js renders interactive SVG diagram
-
-### Security Considerations
-
-- **OAuth2 with Google**: Industry standard authentication, no password storage
-- **Row Level Security (RLS)**: Database policies ensure data isolation
-- **HTTPS Enforced**: All traffic encrypted (Supabase + Vercel)
-- **Environment Variables**: API keys stored securely, never committed to Git
-- **Server-Side Session Validation**: Middleware protects routes
-- **Read-Only Google Sheets Access**: OAuth scope limited to spreadsheets.readonly
-
-## Privacy & Data Retention
-
-Users have full control over their data:
-
-- **Data Collected**: Google account info (name, email, avatar), Google Sheets URL, cached transaction data, preferences
-- **Data NOT Collected**: Passwords, bank credentials, Google Sheets access tokens (session-only)
-- **Retention Policies**: Users choose how long cached data is retained (forever, 90 days, 30 days, or manual only)
-- **Account Deletion**: Immediately and permanently removes all cached data from database
-- **No Third-Party Sharing**: Data is never sold or shared with third parties
+- **Data Collected**: Google account info, Google Sheets URL, cached transactions, preferences
+- **Data NOT Collected**: Passwords, bank credentials, tokens (session-only)
+- **User Control**: Configurable retention policies, instant account deletion
+- **No Third-Party Sharing**: Data never sold or shared
 
 See [/privacy](https://your-domain.com/privacy) for full privacy policy.
 
 ## Future Enhancements
 
-See [FUTURE_ENHANCEMENTS.md](FUTURE_ENHANCEMENTS.md) for the complete roadmap, including:
-- Period-over-period comparison analytics
+See [FUTURE_ENHANCEMENTS.md](FUTURE_ENHANCEMENTS.md) for complete roadmap including:
+- Period-over-period comparison
+- Budget vs actual tracking
+- Additional chart types
 - Dark/light mode toggle
-- Print-friendly view and PDF export
-- Additional chart types (trends, budget vs actual)
-- Interactive drill-down into transaction details
+- PDF export
+- Multi-sheet support
+- Tax-loss harvesting tracker
+- Retirement projection calculator
+
+## Deployment
+
+### Vercel (Recommended)
+
+```bash
+# Deploy to production
+vercel --prod
+
+# Add environment variables in Vercel dashboard
+```
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment instructions.
+
+## Documentation
+
+- [Google Sheets Setup](GOOGLE_SHEETS_SETUP.md) - OAuth configuration guide
+- [Future Enhancements](FUTURE_ENHANCEMENTS.md) - Feature roadmap
+- [Deployment Guide](DEPLOYMENT.md) - Production deployment steps
 
 ## Requirements
 
-- **Modern Browser**: Chrome, Firefox, Safari, or Edge (latest versions)
-- **Node.js**: Version 20+ (for development only)
-- **Tiller Account**: With Google Sheets containing Transactions and Categories sheets
-- **Google Account**: For authentication and Google Sheets access
-- **Supabase Account**: Free tier sufficient for personal use
+- Modern browser (Chrome, Firefox, Safari, Edge - latest versions)
+- Node.js 20+ (development only)
+- Tiller account with Google Sheets (Transactions and Categories sheets)
+- Google account for authentication
+- Supabase account (free tier sufficient)
 
 ## License
 
@@ -320,5 +280,10 @@ This project is for demonstration purposes.
 
 ## Credits
 
-Built with Next.js, React, D3.js, and Tailwind CSS.
-Designed for Tiller users who want better visual insights into their budget data.
+Built with Next.js, React, D3.js, Recharts, and Tailwind CSS.
+Designed for Tiller users who want better visual insights into their financial data.
+
+---
+
+**Last Updated**: January 2026
+**Current Version**: 1.0.0 (MVP)

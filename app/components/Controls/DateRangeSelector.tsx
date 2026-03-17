@@ -14,12 +14,42 @@ export default function DateRangeSelector({ value, onChange }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRange, setPendingRange] = useState<DateRange>(value);
 
-  const presets: { label: string; value: DatePreset }[] = [
-    { label: 'This Month', value: 'current-month' },
-    { label: 'Last Month', value: 'last-month' },
-    { label: 'Last 3 Months', value: 'last-3-months' },
-    { label: 'Custom Range', value: 'custom' },
+  const presetGroups: { label: string; presets: { label: string; value: DatePreset }[] }[] = [
+    {
+      label: 'Week',
+      presets: [
+        { label: 'This Week', value: 'this-week' },
+        { label: 'Last Week', value: 'last-week' },
+      ],
+    },
+    {
+      label: 'Month',
+      presets: [
+        { label: 'This Month', value: 'current-month' },
+        { label: 'Last Month', value: 'last-month' },
+        { label: 'Last 3 Months', value: 'last-3-months' },
+      ],
+    },
+    {
+      label: 'Quarter',
+      presets: [
+        { label: 'This Quarter', value: 'this-quarter' },
+        { label: 'Last Quarter', value: 'last-quarter' },
+      ],
+    },
+    {
+      label: 'Year',
+      presets: [
+        { label: 'This Year', value: 'this-year' },
+        { label: 'Last Year', value: 'last-year' },
+      ],
+    },
+    {
+      label: 'Custom',
+      presets: [{ label: 'Custom Range', value: 'custom' }],
+    },
   ];
+  const allPresets = presetGroups.flatMap((g) => g.presets);
 
   const handlePresetChange = (preset: DatePreset) => {
     const range = getDateRangeForPreset(preset);
@@ -37,7 +67,7 @@ export default function DateRangeSelector({ value, onChange }: Props) {
   };
 
   const getSelectedLabel = () => {
-    const selected = presets.find(p => p.value === value.preset);
+    const selected = allPresets.find(p => p.value === value.preset);
     return selected?.label || 'Select Period';
   };
 
@@ -64,20 +94,26 @@ export default function DateRangeSelector({ value, onChange }: Props) {
 
           {/* Dropdown Content */}
           <div className="absolute top-full right-0 mt-2 z-20 min-w-[280px] rounded-lg bg-slate-900 border border-slate-700/50 shadow-xl overflow-hidden">
-            {/* Preset Options */}
-            <div className="p-2">
-              {presets.map((preset) => (
-                <button
-                  key={preset.value}
-                  onClick={() => handlePresetChange(preset.value)}
-                  className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    value.preset === preset.value
-                      ? 'bg-teal-500/10 text-teal-400'
-                      : 'text-slate-300 hover:bg-slate-800'
-                  }`}
-                >
-                  {preset.label}
-                </button>
+            {/* Preset Groups */}
+            <div className="p-2 space-y-1">
+              {presetGroups.map((group, gi) => (
+                <div key={group.label}>
+                  {gi > 0 && <div className="border-t border-slate-700/50 my-1" />}
+                  <p className="px-3 py-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">{group.label}</p>
+                  {group.presets.map((preset) => (
+                    <button
+                      key={preset.value}
+                      onClick={() => handlePresetChange(preset.value)}
+                      className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                        value.preset === preset.value
+                          ? 'bg-teal-500/10 text-teal-400'
+                          : 'text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
 

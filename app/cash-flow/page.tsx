@@ -3,21 +3,24 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/contexts/AuthContext';
+import { useTheme } from '@/app/contexts/ThemeContext';
 import { createClient } from '@/lib/supabase/client';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
 import FlowSummary from '@/app/components/Visualization/FlowSummary';
 import CategoryCallouts from '@/app/components/Visualization/CategoryCallouts';
 import UnassignedTransactions from '@/app/components/Visualization/UnassignedTransactions';
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
+import CategoryExcludeDropdown from '@/app/components/Controls/CategoryExcludeDropdown';
 import RefreshBanner from '@/app/components/RefreshBanner';
 import { useData } from '@/app/contexts/DataContext';
 import { useDateRange } from '@/app/contexts/DateRangeContext';
 import { useSankeyData } from '@/hooks/useSankeyData';
+import { ViewMode } from '@/lib/dataProcessing/sankeyTransform';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
 import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
 import { SkeletonCard, SkeletonSankey } from '@/app/components/ui/skeleton';
-import { BarChart3, Settings, TrendingUp, PieChart, AlertCircle, Menu, X, Receipt, Wallet, Info } from 'lucide-react';
+import { BarChart3, Settings, TrendingUp, PieChart, AlertCircle, Menu, X, Receipt, Wallet, Info, Download, Sun, Moon, LineChart } from 'lucide-react';
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import SyncStatus from '@/app/components/SyncStatus';
@@ -31,25 +34,30 @@ import {
 } from '@/lib/googleSheets/supabaseClient';
 import { calculatePeriodMetrics } from '@/lib/utils/periodComparison';
 import Footer from '@/app/components/Footer';
+import Papa from 'papaparse';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: true },
+  { name: 'Trends', href: '/trends', icon: LineChart, active: false },
   { name: 'Portfolio', href: '/portfolio', icon: TrendingUp, active: false },
-  { name: 'Transactions', href: '#', icon: Receipt, active: false, comingSoon: true },
+  { name: 'Transactions', href: '/transactions', icon: Receipt, active: false },
   { name: 'Budget', href: '#', icon: Wallet, active: false, comingSoon: true },
 ];
 
 export default function CashFlowPage() {
   const router = useRouter();
   const { user, signInWithGoogle } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const { dateRange, setDateRange } = useDateRange();
   const [showSavings, setShowSavings] = useState(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('all');
+  const [excludedCategories, setExcludedCategories] = useState<Set<string>>(new Set());
   const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
   const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets, loading, refreshInBackground, isDataStale } = useData();
-  const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings);
+  const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings, viewMode, excludedCategories);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());
@@ -73,7 +81,6 @@ export default function CashFlowPage() {
     if (!user) return;
 
     try {
-      // Get user's saved Google Sheet settings
       const response = await fetch('/api/user-settings');
       const { data: settings } = await response.json();
 
@@ -81,10 +88,8 @@ export default function CashFlowPage() {
         throw new Error('No Google Sheet configured');
       }
 
-      // Fetch sheets to get available sheets
       const sheets = await listSheets(settings.google_sheet_id);
 
-      // Find transactions and categories sheets
       const transactionsSheet = sheets.find((s) =>
         s.name.toLowerCase().includes('transaction')
       );
@@ -96,7 +101,6 @@ export default function CashFlowPage() {
         throw new Error('Could not find required sheets');
       }
 
-      // Fetch fresh data
       const transactionsData = await fetchSheetData(settings.google_sheet_id, transactionsSheet.name);
       const freshTransactions = parseTransactionsFromSheet(transactionsData);
       setTransactions(freshTransactions);
@@ -105,11 +109,9 @@ export default function CashFlowPage() {
       const freshCategories = parseCategoriesFromSheet(categoriesData);
       setCategories(freshCategories);
 
-      // Update last sync time
       const syncTime = new Date();
       setLastSyncTime(syncTime);
 
-      // Persist sync time and cache fresh data
       await Promise.all([
         fetch('/api/user-settings', {
           method: 'POST',
@@ -130,6 +132,40 @@ export default function CashFlowPage() {
         toast.error('Failed to refresh data. Please try again.');
       }
     }
+  };
+
+  const handleExportCSV = () => {
+    const rows = transactions
+      .filter((t) => t.date >= dateRange.startDate && t.date <= dateRange.endDate)
+      .map((t) => ({
+        Date: t.date.toLocaleDateString('en-US'),
+        Description: t.description || '',
+        Category: t.category,
+        Account: t.account || '',
+        Amount: t.amount.toFixed(2),
+      }));
+    const csv = Papa.unparse(rows);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `transactions-${dateRange.startDate.toISOString().slice(0, 10)}-to-${dateRange.endDate.toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Transactions exported as CSV');
+  };
+
+  const handleExportSVG = (svgEl: SVGSVGElement) => {
+    const serializer = new XMLSerializer();
+    const svgStr = serializer.serializeToString(svgEl);
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cash-flow-${dateRange.startDate.toISOString().slice(0, 10)}-to-${dateRange.endDate.toISOString().slice(0, 10)}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Sankey diagram exported as SVG');
   };
 
   const hasData = transactions.length > 0 && categories.length > 0;
@@ -191,15 +227,15 @@ export default function CashFlowPage() {
                     item.active
                       ? 'bg-gradient-to-r from-teal-500/10 to-purple-500/10 text-teal-400 border border-teal-500/20'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                  } ${item.comingSoon ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  } ${(item as any).comingSoon ? 'opacity-50 cursor-not-allowed' : ''}`}
                   onClick={(e) => {
-                    if (item.comingSoon) e.preventDefault();
+                    if ((item as any).comingSoon) e.preventDefault();
                     setSidebarOpen(false);
                   }}
                 >
                   <item.icon className="w-5 h-5" />
                   <span className="font-medium">{item.name}</span>
-                  {item.comingSoon && (
+                  {(item as any).comingSoon && (
                     <span className="ml-auto text-xs bg-slate-800 px-2 py-1 rounded">Soon</span>
                   )}
                 </Link>
@@ -231,12 +267,12 @@ export default function CashFlowPage() {
                   item.active
                     ? 'bg-gradient-to-r from-teal-500/10 to-purple-500/10 text-teal-400 border border-teal-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                } ${item.comingSoon ? 'opacity-50 cursor-not-allowed' : ''}`}
-                onClick={(e) => item.comingSoon && e.preventDefault()}
+                } ${(item as any).comingSoon ? 'opacity-50 cursor-not-allowed' : ''}`}
+                onClick={(e) => (item as any).comingSoon && e.preventDefault()}
               >
                 <item.icon className="w-5 h-5" />
                 <span className="font-medium">{item.name}</span>
-                {item.comingSoon && (
+                {(item as any).comingSoon && (
                   <span className="ml-auto text-xs bg-slate-800 px-2 py-1 rounded">Soon</span>
                 )}
               </Link>
@@ -276,6 +312,14 @@ export default function CashFlowPage() {
 
               {/* Actions */}
               <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+                {/* Theme toggle */}
+                <button
+                  onClick={toggleTheme}
+                  className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:border-slate-600 text-slate-400 hover:text-white transition-colors"
+                  title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                >
+                  {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
                 {hasData && <UnassignedTransactions transactions={transactions} dateRange={dateRange} />}
                 {user ? (
                   <UserMenu />
@@ -322,9 +366,28 @@ export default function CashFlowPage() {
 
         {/* Page Title with Date Filter */}
         <div className="border-b border-slate-800/50 bg-slate-950/30">
-          <div className="px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+          <div className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-bold text-white">Cash Flow</h1>
-            {hasData && <DateRangeSelector value={dateRange} onChange={setDateRange} />}
+            {hasData && (
+              <div className="flex flex-wrap items-center gap-2">
+                {/* CSV Export */}
+                <button
+                  onClick={handleExportCSV}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:border-slate-600 text-sm text-slate-300 hover:text-white transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  <span className="hidden sm:inline">CSV</span>
+                </button>
+                {/* Category exclusion */}
+                <CategoryExcludeDropdown
+                  categories={categories}
+                  excluded={excludedCategories}
+                  onChange={setExcludedCategories}
+                />
+                {/* Date picker */}
+                <DateRangeSelector value={dateRange} onChange={setDateRange} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -435,15 +498,34 @@ export default function CashFlowPage() {
                           </div>
                           <h2 className="text-base sm:text-lg font-semibold text-white">Cash Flow Diagram</h2>
                         </div>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showSavings}
-                            onChange={(e) => setShowSavings(e.target.checked)}
-                            className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-teal-500 focus:ring-teal-500 focus:ring-offset-slate-900"
-                          />
-                          <span className="text-sm text-slate-300">Show Savings</span>
-                        </label>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {/* Income / Expense toggle */}
+                          <div className="flex rounded-lg bg-slate-800/50 border border-slate-700/50 p-1 gap-1">
+                            {(['all', 'income-only', 'expense-only'] as ViewMode[]).map((m) => (
+                              <button
+                                key={m}
+                                onClick={() => setViewMode(m)}
+                                className={`px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+                                  viewMode === m
+                                    ? 'bg-slate-700 text-white'
+                                    : 'text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                {m === 'all' ? 'All' : m === 'income-only' ? 'Income' : 'Expenses'}
+                              </button>
+                            ))}
+                          </div>
+                          {/* Show savings toggle */}
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={showSavings}
+                              onChange={(e) => setShowSavings(e.target.checked)}
+                              className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-teal-500 focus:ring-teal-500 focus:ring-offset-slate-900"
+                            />
+                            <span className="text-sm text-slate-300">Show Savings</span>
+                          </label>
+                        </div>
                       </div>
                       <SankeyDiagram
                         data={sankeyData}
@@ -455,6 +537,7 @@ export default function CashFlowPage() {
                         externalSelectedNode={selectedNodeName}
                         onNodeSelect={setSelectedNodeName}
                         alwaysShowDetails={true}
+                        onExportSVG={handleExportSVG}
                       />
                     </Card>
                   </>

@@ -30,6 +30,43 @@ export function getDateRangeForPreset(preset: DatePreset): {
       // End of today (23:59:59.999)
       endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
       break;
+    case 'this-week': {
+      // Monday of the current week
+      const dayOfWeek = today.getDay(); // 0=Sun,1=Mon,...,6=Sat
+      const daysToMonday = (dayOfWeek + 6) % 7;
+      startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysToMonday, 0, 0, 0, 0);
+      endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+      break;
+    }
+    case 'last-week': {
+      const dayOfWeek = today.getDay();
+      const daysToLastMonday = (dayOfWeek + 6) % 7 + 7;
+      startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysToLastMonday, 0, 0, 0, 0);
+      endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((dayOfWeek + 6) % 7) - 1, 23, 59, 59, 999);
+      break;
+    }
+    case 'this-quarter': {
+      const quarter = Math.floor(today.getMonth() / 3);
+      startDate = new Date(today.getFullYear(), quarter * 3, 1, 0, 0, 0, 0);
+      endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+      break;
+    }
+    case 'last-quarter': {
+      const quarter = Math.floor(today.getMonth() / 3);
+      const lastQuarter = quarter === 0 ? 3 : quarter - 1;
+      const lastQuarterYear = quarter === 0 ? today.getFullYear() - 1 : today.getFullYear();
+      startDate = new Date(lastQuarterYear, lastQuarter * 3, 1, 0, 0, 0, 0);
+      endDate = new Date(lastQuarterYear, lastQuarter * 3 + 3, 0, 23, 59, 59, 999);
+      break;
+    }
+    case 'this-year':
+      startDate = new Date(today.getFullYear(), 0, 1, 0, 0, 0, 0);
+      endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+      break;
+    case 'last-year':
+      startDate = new Date(today.getFullYear() - 1, 0, 1, 0, 0, 0, 0);
+      endDate = new Date(today.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
+      break;
     case 'custom':
       // Return current defaults, will be overridden by user input
       startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);

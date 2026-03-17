@@ -1,289 +1,152 @@
-# VizFlow - Financial Visualization Dashboard
+# VizFlow
 
-A modern web application for visualizing Tiller budget data with interactive Sankey diagrams and portfolio tracking. Built with Next.js, React, and D3.js.
+**Transform your Tiller budget data into beautiful, interactive visualizations.**
 
-**Status**: MVP Complete with Cash Flow and Portfolio dashboards
+VizFlow connects directly to your [Tiller](https://www.tillerhq.com) Google Sheet via OAuth and renders your transactions as an interactive Sankey diagram — showing exactly where your money comes from and where it goes, across any date range you choose.
 
-![Dashboard Preview](requirements/sankey-budget.png)
+![VizFlow Screenshot](public/screenshot.png)
+
+---
 
 ## Features
 
-### Cash Flow Dashboard
-- **Interactive Sankey Diagrams**: 3-level hierarchy visualizing money flow from income sources through expense groups to individual categories
-- **Google Sheets Integration**: Direct OAuth connection to your Tiller spreadsheet
-- **Date Range Filtering**: Current month, last month, last 3 months, or custom date ranges
-- **Sample Data Demo**: Try the visualizer without signing in
-- **Real-time Data Sync**: Manual refresh to pull latest data from Google Sheets
+- **Interactive Sankey Diagrams** — 3-level money flow: income sources → expense groups → individual categories
+- **Google Sheets Integration** — One-click OAuth connection to your Tiller spreadsheet, no CSV exports needed
+- **Smart Caching** — Data is cached in Supabase so it loads instantly on every sign-in, with auto-refresh after 14 days
+- **Date Range Filtering** — Current month, last month, last 3 months, or fully custom date ranges
+- **Savings Rate Tracking** — Net income, savings rate, and period-over-period comparisons at a glance
+- **Portfolio Dashboard** — Track investment accounts, asset allocation, contributions, and IRS limit progress
+- **Demo Mode** — Try the full app with sample data, no account required
+- **Privacy First** — Read-only Google Sheets scope; your financial data never leaves your own Supabase instance
 
-### Portfolio Dashboard ✨ NEW
-- **Portfolio Summary Cards**: Value, Rate of Return, Total Contributions, Employer Match
-- **Portfolio Performance Chart**: Line chart showing growth and contributions over time
-- **Asset Allocation**: Interactive pie chart with per-account filtering
-- **Account Performance Table**: Sortable table with balance, contributions, growth, and ROI metrics
-- **Contribution Progress**: Track 2026 IRS limits for 401k, IRA, and HSA
-- **Portfolio Balance Chart**: Cumulative and per-account balance views
-- **Sample Data**: 2 years of portfolio data across 5 accounts (401k, IRA, HSA, Brokerage)
+---
 
-### User Management
-- **Google OAuth Authentication**: Secure sign-in with your Google account
-- **Data Persistence**: Your Google Sheets connection and preferences are saved
-- **User Account Page**: View profile, manage Google Sheets URL, configure data retention
-- **Privacy Controls**: Choose data retention policy (forever, 90 days, 30 days, or manual only)
-- **Account Deletion**: Permanently delete your account and all cached data
+## Tech Stack
 
-## Quick Start
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router, Turbopack) |
+| UI | React 19, TypeScript, Tailwind CSS 4 |
+| Auth | Supabase Auth + Google OAuth |
+| Database | Supabase PostgreSQL (RLS) |
+| Data Source | Google Sheets API v4 |
+| Visualization | D3.js / d3-sankey, Recharts |
+| Deployment | Vercel |
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
 - Node.js 20+
-- Supabase account ([supabase.com](https://supabase.com))
-- Google Cloud Project with OAuth credentials
+- [Supabase](https://supabase.com) account (free tier works)
+- Tiller account with a connected Google Sheet
 
 ### Installation
 
 ```bash
-# Install dependencies
 npm install
-
-# Set up environment variables (see below)
-cp .env.example .env.local
-
-# Run development server
+cp .env.local.example .env.local
+# Fill in your Supabase credentials in .env.local
 npm run dev
-
-# Build for production
-npm run build
 ```
 
 ### Environment Variables
 
-Create `.env.local` in the root directory:
-
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://[project-id].supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=[anon-key]
-SUPABASE_SERVICE_ROLE_KEY=[service-role-key]
+NEXT_PUBLIC_SUPABASE_URL=https://[your-project-ref].supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
 ### Database Setup
 
-Run the SQL schema in your Supabase project (located in `/supabase/schema.sql`):
+Run the schema in your Supabase SQL editor:
 
-```sql
--- Creates:
--- - user_settings table
--- - cached_transactions table
--- - cached_categories table
--- - Row Level Security (RLS) policies
+```bash
+# File: supabase/schema.sql
 ```
 
-See [GOOGLE_SHEETS_SETUP.md](GOOGLE_SHEETS_SETUP.md) for Google OAuth setup instructions.
+This creates `user_settings`, `cached_transactions`, and `cached_categories` tables with Row Level Security policies.
+
+If you're upgrading an existing install, also run:
+
+```sql
+ALTER TABLE user_settings
+  ADD COLUMN IF NOT EXISTS google_sheet_url TEXT,
+  ADD COLUMN IF NOT EXISTS last_sync_time TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS cache_retention_policy TEXT DEFAULT 'forever';
+```
+
+### Supabase OAuth Setup
+
+In your Supabase project → **Authentication → Providers → Google**:
+
+1. Enable the Google provider
+2. Add your Google OAuth client ID and secret
+3. Request the following scopes:
+   - `https://www.googleapis.com/auth/spreadsheets.readonly`
+   - `https://www.googleapis.com/auth/drive.readonly`
+4. Add your domain to the redirect URL allowlist
+
+---
 
 ## Usage
 
-### Cash Flow Dashboard
+1. **Sign in** with Google — OAuth grants read-only access to your Sheets
+2. **Paste your Tiller URL** on the Configure page
+3. **Select your sheets** — Transactions and Categories are auto-detected
+4. **Explore your data** — filter by date range, click categories for breakdowns
 
-1. **Sign In**: Use Google OAuth to authenticate
-2. **Connect Google Sheet**: Paste your Tiller Google Sheets URL
-3. **Grant Access**: OAuth permission for read-only access to your spreadsheet
-4. **View Dashboard**: Interactive Sankey diagram displays your cash flow
-5. **Filter by Date**: Use date range selector to view different time periods
+On subsequent visits your data loads from cache automatically. Hit the sync button in the header to pull fresh data from Google Sheets at any time.
 
-### Portfolio Dashboard
-
-1. **Navigate to Portfolio**: Click "Portfolio" in the sidebar
-2. **View Summary Cards**: See portfolio value, ROI, contributions, and employer match
-3. **Explore Performance**: Interactive chart showing growth vs contributions
-4. **Check Asset Allocation**: Pie chart with per-account filtering
-5. **Track Contributions**: Progress bars for 2026 IRS limits
-
-### Demo Mode
-
-- Click "Load Sample Data" on any dashboard to explore with demo data
-- No sign-in required for demo mode
-- Try all features with realistic sample data
+---
 
 ## Project Structure
 
 ```
 fi-view/
 ├── app/
-│   ├── components/
-│   │   ├── DataInput/              # Google Sheets connector
-│   │   ├── Layout/                 # Sidebar, header, user menu
-│   │   ├── Visualization/          # Sankey diagram (D3.js)
-│   │   ├── Portfolio/              # Portfolio dashboard components
-│   │   └── Controls/               # Date range selector, filters
-│   ├── contexts/
-│   │   ├── AuthContext.tsx         # Authentication state
-│   │   ├── DataContext.tsx         # Transaction/category data
-│   │   └── DateRangeContext.tsx    # Global date range state
 │   ├── api/
-│   │   ├── user-settings/          # User preferences CRUD
-│   │   └── cache-data/             # Data caching endpoints
-│   ├── cash-flow/                  # Cash Flow dashboard page
-│   ├── portfolio/                  # Portfolio dashboard page
-│   ├── account/                    # User account management
-│   └── configure/                  # Google Sheets setup
+│   │   ├── cache-data/         # Read/write cached transactions & categories
+│   │   └── user-settings/      # User preferences CRUD
+│   ├── auth/callback/          # Supabase OAuth callback handler
+│   ├── cash-flow/              # Cash Flow dashboard
+│   ├── portfolio/              # Portfolio dashboard
+│   ├── configure/              # Google Sheets setup
+│   ├── account/                # Account management
+│   └── contexts/
+│       ├── AuthContext.tsx     # Session & sign-in/out
+│       └── DataContext.tsx     # Transactions, categories, cache logic
 ├── lib/
-│   ├── types/                      # TypeScript interfaces
-│   │   ├── dateRange.ts
-│   │   └── portfolio.ts
-│   ├── dataProcessing/             # Data transformation
-│   │   ├── sampleData.ts           # Cash flow sample data
-│   │   └── portfolioSampleData.ts  # Portfolio sample data
-│   ├── utils/
-│   │   ├── portfolioCalculations.ts # Portfolio metrics
-│   │   └── dateHelpers.ts
-│   ├── supabase/                   # Supabase clients
-│   └── googleSheets/               # Google Sheets API
+│   ├── googleSheets/
+│   │   └── supabaseClient.ts   # Google Sheets API via Supabase provider_token
+│   └── supabase/               # Browser & server Supabase clients
 └── supabase/
-    └── schema.sql                  # Database schema
+    └── schema.sql              # Database schema & RLS policies
 ```
-
-## Tech Stack
-
-- **Framework**: Next.js 16.1.1 (App Router, Turbopack)
-- **UI**: React 19, TypeScript 5, Tailwind CSS 4
-- **Authentication**: Supabase Auth with Google OAuth
-- **Database**: Supabase PostgreSQL with Row Level Security
-- **Data Integration**: Google Sheets API v4 (OAuth read-only)
-- **Visualization**:
-  - D3.js + d3-sankey (Cash Flow)
-  - Recharts (Portfolio charts)
-- **Deployment**: Vercel
-
-## Development
-
-### Key Commands
-
-```bash
-# Development
-npm run dev          # Start dev server on localhost:3000
-
-# Building
-npm run build        # Production build
-npm start            # Start production server
-
-# Code Quality
-npm run lint         # ESLint
-npm run type-check   # TypeScript validation
-```
-
-### Architecture Highlights
-
-**Authentication Flow**:
-1. Google OAuth via Supabase Auth
-2. Session token stored for Google Sheets API access
-3. User settings loaded from Supabase PostgreSQL
-4. Data fetched from Google Sheets and cached locally
-
-**Cash Flow 3-Level Sankey**:
-- **Level 0**: Income sources
-- **Level 1**: Expense groups
-- **Level 2**: Individual categories
-- **Savings**: Appears at Level 0 (deficit) or Level 2 (surplus)
-
-**Portfolio Data Flow**:
-1. Balance History: Daily/weekly/monthly account snapshots
-2. Contributions: User contributions + employer match
-3. Asset Allocation: Manual per-account asset class breakdown
-4. Calculations: Growth, ROI, contribution progress
-
-**Global Date Range**:
-- Shared across all dashboards via React Context
-- Persisted to localStorage
-- Presets: Current month, last month, last 3 months, custom
-
-## Portfolio Dashboard Components
-
-### Summary Cards
-- **Portfolio Value**: Total portfolio value with ROI
-- **Rate of Return**: Overall performance percentage
-- **Total Contributions**: User investment total
-- **Employer Match**: Free money total
-
-All cards feature vibrant gradient backgrounds and hover effects.
-
-### Charts & Visualizations
-1. **Portfolio Performance**: Area chart with growth and contributions
-2. **Asset Allocation**: Pie chart with account filtering
-3. **Portfolio Balance**: Line chart (cumulative/per-account views)
-4. **Contribution Progress**: 2026 IRS limit tracking (401k: $23,500, IRA: $7,000, HSA: $4,300)
-5. **Account Performance Table**: Sortable with all key metrics
-
-### Sample Data
-- 5 accounts: 401k (Bob), 401k (Mary), Traditional IRA (Mary), HSA, Brokerage
-- 2 years of balance history (mixed daily/weekly/monthly)
-- Realistic contributions with employer match
-- Asset allocation across US Stocks, International Stocks, Bonds, Cash
-
-## Security
-
-- **OAuth2 with Google**: No password storage
-- **Row Level Security (RLS)**: Database-level data isolation
-- **HTTPS Enforced**: All traffic encrypted
-- **Environment Variables**: Secure API key management
-- **Read-Only Google Sheets**: Limited OAuth scope
-
-## Data Privacy
-
-- **Data Collected**: Google account info, Google Sheets URL, cached transactions, preferences
-- **Data NOT Collected**: Passwords, bank credentials, tokens (session-only)
-- **User Control**: Configurable retention policies, instant account deletion
-- **No Third-Party Sharing**: Data never sold or shared
-
-See [/privacy](https://your-domain.com/privacy) for full privacy policy.
-
-## Future Enhancements
-
-See [FUTURE_ENHANCEMENTS.md](FUTURE_ENHANCEMENTS.md) for complete roadmap including:
-- Period-over-period comparison
-- Budget vs actual tracking
-- Additional chart types
-- Dark/light mode toggle
-- PDF export
-- Multi-sheet support
-- Tax-loss harvesting tracker
-- Retirement projection calculator
-
-## Deployment
-
-### Vercel (Recommended)
-
-```bash
-# Deploy to production
-vercel --prod
-
-# Add environment variables in Vercel dashboard
-```
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment instructions.
-
-## Documentation
-
-- [Google Sheets Setup](GOOGLE_SHEETS_SETUP.md) - OAuth configuration guide
-- [Future Enhancements](FUTURE_ENHANCEMENTS.md) - Feature roadmap
-- [Deployment Guide](DEPLOYMENT.md) - Production deployment steps
-
-## Requirements
-
-- Modern browser (Chrome, Firefox, Safari, Edge - latest versions)
-- Node.js 20+ (development only)
-- Tiller account with Google Sheets (Transactions and Categories sheets)
-- Google account for authentication
-- Supabase account (free tier sufficient)
-
-## License
-
-This project is for demonstration purposes.
-
-## Credits
-
-Built with Next.js, React, D3.js, Recharts, and Tailwind CSS.
-Designed for Tiller users who want better visual insights into their financial data.
 
 ---
 
-**Last Updated**: January 2026
-**Current Version**: 1.0.0 (MVP)
+## Deployment
+
+```bash
+vercel --prod
+```
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in your Vercel project environment variables. See [DEPLOYMENT.md](DEPLOYMENT.md) for full instructions.
+
+---
+
+## Security
+
+- OAuth2 through Supabase — no passwords stored
+- Read-only Google Sheets scope
+- Row Level Security on all database tables — users can only access their own data
+- Google provider token kept in session memory only, never written to the database
+
+---
+
+## License
+
+For demonstration purposes.

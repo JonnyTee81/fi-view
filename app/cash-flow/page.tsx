@@ -105,13 +105,30 @@ export default function CashFlowPage() {
       const freshCategories = parseCategoriesFromSheet(categoriesData);
       setCategories(freshCategories);
 
-      // Save to cache
-      await saveToCache();
-
       // Update last sync time
-      setLastSyncTime(new Date());
-    } catch (error) {
+      const syncTime = new Date();
+      setLastSyncTime(syncTime);
+
+      // Persist sync time and cache fresh data
+      await Promise.all([
+        fetch('/api/user-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ last_sync_time: syncTime.toISOString() }),
+        }),
+        saveToCache(freshTransactions, freshCategories),
+      ]);
+    } catch (error: any) {
       console.error('Error refreshing data:', error);
+      if (error?.message?.includes('Google access token')) {
+        toast.error('Google connection expired.', {
+          description: 'Re-authenticate to continue syncing your data.',
+          action: { label: 'Reconnect', onClick: () => signInWithGoogle() },
+          duration: 10000,
+        });
+      } else {
+        toast.error('Failed to refresh data. Please try again.');
+      }
     }
   };
 
@@ -123,14 +140,22 @@ export default function CashFlowPage() {
     const checkAndRefresh = async () => {
       if (user && hasData && isDataStale() && !isAutoRefreshing && !loading) {
         setIsAutoRefreshing(true);
-        const success = await refreshInBackground();
-
-        if (success) {
-          toast.success('Data refreshed successfully');
+        try {
+          const success = await refreshInBackground();
+          if (success) {
+            toast.success('Data refreshed successfully');
+          }
+        } catch (error: any) {
+          if (error?.message?.includes('Google access token')) {
+            toast.error('Google connection expired.', {
+              description: 'Re-authenticate to continue syncing your data.',
+              action: { label: 'Reconnect', onClick: () => signInWithGoogle() },
+              duration: 10000,
+            });
+          }
+        } finally {
+          setIsAutoRefreshing(false);
         }
-        // Silently use cached data on failure
-
-        setIsAutoRefreshing(false);
       }
     };
 

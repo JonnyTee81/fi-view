@@ -56,6 +56,7 @@ export default function UserMenu() {
           <img
             src={userAvatar}
             alt={userName || 'User avatar'}
+            referrerPolicy="no-referrer"
             className="w-8 h-8 rounded-full border-2 border-teal-500/50"
           />
         ) : (
@@ -79,6 +80,7 @@ export default function UserMenu() {
                 <img
                   src={userAvatar}
                   alt={userName || 'User avatar'}
+                  referrerPolicy="no-referrer"
                   className="w-10 h-10 rounded-full border-2 border-teal-500/50"
                 />
               ) : (

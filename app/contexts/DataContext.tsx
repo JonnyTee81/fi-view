@@ -18,8 +18,8 @@ interface DataContextType {
   setTransactions: (transactions: Transaction[]) => void;
   setCategories: (categories: Category[]) => void;
   clearData: () => void;
-  saveToCache: () => Promise<void>;
-  loadFromCache: () => Promise<void>;
+  saveToCache: (freshTransactions?: Transaction[], freshCategories?: Category[]) => Promise<void>;
+  loadFromCache: () => Promise<boolean>;
   loadFromGoogleSheets: () => Promise<void>;
   refreshInBackground: () => Promise<boolean>;
   isDataStale: () => boolean;
@@ -37,8 +37,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const { user } = useAuth();
 
-  const saveToCache = async () => {
-    if (!user || transactions.length === 0 || categories.length === 0) {
+  const saveToCache = async (freshTransactions?: Transaction[], freshCategories?: Category[]) => {
+    const txns = freshTransactions ?? transactions;
+    const cats = freshCategories ?? categories;
+
+    if (!user || txns.length === 0 || cats.length === 0) {
       return;
     }
 
@@ -46,19 +49,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
       await fetch('/api/cache-data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transactions, categories }),
+        body: JSON.stringify({ transactions: txns, categories: cats }),
       });
     } catch (error) {
       console.error('Error saving to cache:', error);
     }
   };
 
-  const loadFromCache = async () => {
+  const loadFromCache = async (): Promise<boolean> => {
     if (!user) {
-      return;
+      return false;
     }
 
     setLoading(true);
+    let dataFound = false;
     try {
       await retryWithBackoff(
         async () => {
@@ -79,6 +83,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
               account: t.account,
             }));
             setTransactions(loadedTransactions);
+            dataFound = true;
           }
 
           if (data.categories && data.categories.length > 0) {
@@ -113,6 +118,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
+    return dataFound;
   };
 
   const loadFromGoogleSheets = async () => {
@@ -174,7 +180,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
 
       // Cache the fresh data
-      await saveToCache();
+      await saveToCache(freshTransactions, freshCategories);
     } catch (error) {
       console.error('Error loading from Google Sheets:', error);
       // Silently fail - user can try manual load if needed
@@ -247,14 +253,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
 
       // Cache the fresh data
-      await saveToCache();
+      await saveToCache(freshTransactions, freshCategories);
 
       return true;
     } catch (error: any) {
-      // Silently fail for auth errors
-      if (!error?.message?.includes('Not authenticated with Google')) {
-        console.error('Background refresh failed:', error);
+      // Re-throw Google auth errors so the caller can prompt reconnection
+      if (error?.message?.includes('Google access token')) {
+        throw error;
       }
+      console.error('Background refresh failed:', error);
       return false;
     }
   };
@@ -265,10 +272,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setLastSyncTime(null);
   };
 
-  // Auto-load from cache when user logs in
+  // Auto-load on login: try cache first, fall back to Google Sheets if cache is empty
   useEffect(() => {
     if (user && transactions.length === 0 && categories.length === 0) {
-      loadFromCache();
+      loadFromCache().then((dataFound) => {
+        if (!dataFound) {
+          loadFromGoogleSheets();
+        }
+      });
     }
   }, [user]);
 

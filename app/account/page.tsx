@@ -152,7 +152,7 @@ export default function AccountPage() {
       // Delete user settings
       await fetch('/api/user-settings', { method: 'DELETE' });
 
-      // Sign out (Supabase handles account deletion via RLS)
+      // Sign out — this clears the local session and cached data
       await signOut();
       router.push('/');
     } catch (error) {

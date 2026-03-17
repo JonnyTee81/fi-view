@@ -146,15 +146,15 @@ export default function GoogleSheetsConnectorV2({
         const syncTime = new Date();
         setLastSyncTime(syncTime);
 
-        // Persist sync time to database
-        await fetch('/api/user-settings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ last_sync_time: syncTime.toISOString() }),
-        });
-
-        // Cache the data
-        await saveToCache();
+        // Persist sync time and cache data (pass fresh data directly to avoid stale closure)
+        await Promise.all([
+          fetch('/api/user-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ last_sync_time: syncTime.toISOString() }),
+          }),
+          saveToCache(transactions, categories),
+        ]);
       }
 
       toast.success(`Successfully loaded ${transactions.length} transactions and ${categories.length} categories`);

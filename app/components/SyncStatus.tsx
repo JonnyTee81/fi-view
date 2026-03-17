@@ -42,7 +42,7 @@ export default function SyncStatus({ onRefresh }: SyncStatusProps) {
   const isStale = isDataStale && isDataStale();
   const statusColor = isStale ? 'bg-amber-400' : 'bg-teal-400';
   const StatusIcon = isStale ? AlertCircle : Check;
-  const statusText = isStale ? 'Data may be outdated' : 'Up to date';
+  const statusText = isStale ? 'Refreshing soon...' : 'Up to date';
 
   return (
     <div

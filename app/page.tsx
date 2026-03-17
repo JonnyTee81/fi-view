@@ -1,15 +1,27 @@
 'use client';
 
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { useData } from '@/app/contexts/DataContext';
 import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing/sampleData';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/app/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/app/components/ui/card';
 import { ArrowRight, BarChart3, Zap, Shield, TrendingUp, PieChart, Filter, Loader2 } from 'lucide-react';
 import UserMenu from '@/app/components/UserMenu';
 import Footer from '@/app/components/Footer';
+
+function AuthErrorBanner() {
+  const searchParams = useSearchParams();
+  const authError = searchParams.get('error');
+  if (authError !== 'auth_failed') return null;
+  return (
+    <div className="bg-red-950/80 border-b border-red-800/50 text-red-300 text-sm text-center py-3 px-4">
+      Sign-in failed. Please try again or contact support if the issue persists.
+    </div>
+  );
+}
 
 export default function LandingPage() {
   const { user, loading, signInWithGoogle } = useAuth();
@@ -32,6 +44,11 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+      {/* Auth Error Banner */}
+      <Suspense>
+        <AuthErrorBanner />
+      </Suspense>
+
       {/* Header */}
       <header className="border-b border-slate-800/50 backdrop-blur-sm bg-slate-950/30 sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4">

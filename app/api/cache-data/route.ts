@@ -48,48 +48,75 @@ export async function POST(request: Request) {
   await supabase.from('cached_transactions').delete().eq('user_id', user.id);
   await supabase.from('cached_categories').delete().eq('user_id', user.id);
 
-  // Insert new transactions
+  // Insert new transactions in chunks to avoid Supabase row limits
   if (transactions && transactions.length > 0) {
-    const transactionsToInsert = transactions.map((t: any) => ({
-      user_id: user.id,
-      date: t.date,
-      description: t.description,
-      category: t.category,
-      amount: t.amount,
-      account: t.account,
-    }));
+    const transactionsToInsert = transactions
+      .filter((t: any) => {
+        const amount = parseFloat(t.amount);
+        const date = new Date(t.date);
+        return !isNaN(amount) && !isNaN(date.getTime());
+      })
+      .map((t: any) => ({
+        user_id: user.id,
+        date: new Date(t.date).toISOString().split('T')[0], // ensure YYYY-MM-DD
+        description: t.description ?? null,
+        category: t.category ?? null,
+        amount: parseFloat(t.amount),
+        account: t.account ?? null,
+      }));
 
-    const { error: transactionsError } = await supabase
-      .from('cached_transactions')
-      .insert(transactionsToInsert);
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < transactionsToInsert.length; i += CHUNK_SIZE) {
+      const chunk = transactionsToInsert.slice(i, i + CHUNK_SIZE);
+      const { error: transactionsError } = await supabase
+        .from('cached_transactions')
+        .insert(chunk);
 
-    if (transactionsError) {
-      return NextResponse.json(
-        { error: transactionsError.message },
-        { status: 500 }
-      );
+      if (transactionsError) {
+        console.error('Error inserting transactions chunk:', transactionsError);
+        return NextResponse.json(
+          { error: transactionsError.message },
+          { status: 500 }
+        );
+      }
     }
   }
 
-  // Insert new categories
+  // Insert new categories in chunks
   if (categories && categories.length > 0) {
-    const categoriesToInsert = categories.map((c: any) => ({
-      user_id: user.id,
-      category: c.category,
-      group_name: c.group,
-      type: c.type,
-      hide_from_reports: c.hideFromReports || false,
-    }));
+    const seen = new Set<string>();
+    const categoriesToInsert = categories
+      .filter((c: any) => {
+        // Only allow valid types (schema CHECK constraint)
+        const type = c.type?.trim();
+        if (type !== 'Income' && type !== 'Expense') return false;
+        // Deduplicate by category name (schema UNIQUE constraint)
+        if (!c.category || seen.has(c.category)) return false;
+        seen.add(c.category);
+        return true;
+      })
+      .map((c: any) => ({
+        user_id: user.id,
+        category: c.category,
+        group_name: c.group,
+        type: c.type.trim(),
+        hide_from_reports: c.hideFromReports || false,
+      }));
 
-    const { error: categoriesError } = await supabase
-      .from('cached_categories')
-      .insert(categoriesToInsert);
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < categoriesToInsert.length; i += CHUNK_SIZE) {
+      const chunk = categoriesToInsert.slice(i, i + CHUNK_SIZE);
+      const { error: categoriesError } = await supabase
+        .from('cached_categories')
+        .insert(chunk);
 
-    if (categoriesError) {
-      return NextResponse.json(
-        { error: categoriesError.message },
-        { status: 500 }
-      );
+      if (categoriesError) {
+        console.error('Error inserting categories chunk:', categoriesError);
+        return NextResponse.json(
+          { error: categoriesError.message },
+          { status: 500 }
+        );
+      }
     }
   }
 

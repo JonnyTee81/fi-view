@@ -18,7 +18,7 @@ export async function listSheets(spreadsheetId: string): Promise<SheetInfo[]> {
   const { data: { session } } = await supabase.auth.getSession();
 
   if (!session?.provider_token) {
-    throw new Error('Not authenticated with Google');
+    throw new Error('Google access token not available. Please sign out and sign in again to reconnect.');
   }
 
   const response = await fetch(
@@ -32,6 +32,9 @@ export async function listSheets(spreadsheetId: string): Promise<SheetInfo[]> {
 
   if (!response.ok) {
     const error = await response.json();
+    if (response.status === 401) {
+      throw new Error('Google access token expired. Please sign out and sign in again to reconnect.');
+    }
     throw new Error(error.error?.message || 'Failed to fetch spreadsheet info');
   }
 
@@ -47,7 +50,7 @@ export async function fetchSheetData(spreadsheetId: string, sheetName: string): 
   const { data: { session } } = await supabase.auth.getSession();
 
   if (!session?.provider_token) {
-    throw new Error('Not authenticated with Google');
+    throw new Error('Google access token not available. Please sign out and sign in again to reconnect.');
   }
 
   const response = await fetch(
@@ -61,6 +64,9 @@ export async function fetchSheetData(spreadsheetId: string, sheetName: string): 
 
   if (!response.ok) {
     const error = await response.json();
+    if (response.status === 401) {
+      throw new Error('Google access token expired. Please sign out and sign in again to reconnect.');
+    }
     throw new Error(error.error?.message || 'Failed to fetch sheet data');
   }
 

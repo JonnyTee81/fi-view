@@ -11,6 +11,8 @@ import TrendChart from '@/app/components/Visualization/TrendChart';
 import SpendingSunburst from '@/app/components/Visualization/SpendingSunburst';
 import TransactionTable from '@/app/components/Visualization/TransactionTable';
 import UserMenu from '@/app/components/UserMenu';
+import SyncStatus from '@/app/components/SyncStatus';
+import UnassignedTransactions from '@/app/components/Visualization/UnassignedTransactions';
 import Footer from '@/app/components/Footer';
 import { Card } from '@/app/components/ui/card';
 import { SkeletonCard, SkeletonSankey } from '@/app/components/ui/skeleton';
@@ -141,7 +143,11 @@ export default function TrendsPage() {
                   </h1>
                 </Link>
               </div>
-              <div className="ml-auto">{user && <UserMenu />}</div>
+              <div className="hidden lg:block"><SyncStatus /></div>
+              <div className="ml-auto flex items-center gap-2 sm:gap-3">
+                {hasData && <UnassignedTransactions />}
+                {user && <UserMenu />}
+              </div>
             </div>
           </div>
         </header>

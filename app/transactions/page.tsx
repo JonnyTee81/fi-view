@@ -8,6 +8,8 @@ import { useAuth } from '@/app/contexts/AuthContext';
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
 import TransactionTable from '@/app/components/Visualization/TransactionTable';
 import UserMenu from '@/app/components/UserMenu';
+import SyncStatus from '@/app/components/SyncStatus';
+import UnassignedTransactions from '@/app/components/Visualization/UnassignedTransactions';
 import Footer from '@/app/components/Footer';
 import { Card } from '@/app/components/ui/card';
 import { SkeletonCard } from '@/app/components/ui/skeleton';
@@ -155,8 +157,10 @@ export default function TransactionsPage() {
                   </h1>
                 </Link>
               </div>
-              <div className="ml-auto flex items-center gap-2">
-                {user ? <UserMenu /> : null}
+              <div className="hidden lg:block"><SyncStatus /></div>
+              <div className="ml-auto flex items-center gap-2 sm:gap-3">
+                {hasData && <UnassignedTransactions />}
+                {user && <UserMenu />}
               </div>
             </div>
           </div>

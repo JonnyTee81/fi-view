@@ -24,13 +24,6 @@ import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import SyncStatus from '@/app/components/SyncStatus';
 import { toast } from 'sonner';
-import {
-  extractSpreadsheetId,
-  listSheets,
-  fetchSheetData,
-  parseTransactionsFromSheet,
-  parseCategoriesFromSheet,
-} from '@/lib/googleSheets/supabaseClient';
 import { calculatePeriodMetrics } from '@/lib/utils/periodComparison';
 import Footer from '@/app/components/Footer';
 import Papa from 'papaparse';
@@ -55,7 +48,7 @@ export default function CashFlowPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
-  const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets, loading, refreshInBackground, isDataStale } = useData();
+  const { transactions, categories, setTransactions, setCategories, loading, refreshInBackground, isDataStale } = useData();
   const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings, viewMode, excludedCategories, showCategories);
 
   const handleLoadSample = () => {
@@ -73,63 +66,6 @@ export default function CashFlowPage() {
       await signInWithGoogle();
     } catch (error) {
       console.error('Error signing in:', error);
-    }
-  };
-
-  const handleRefresh = async () => {
-    if (!user) return;
-
-    try {
-      const response = await fetch('/api/user-settings');
-      const { data: settings } = await response.json();
-
-      if (!settings?.google_sheet_id) {
-        throw new Error('No Google Sheet configured');
-      }
-
-      const sheets = await listSheets(settings.google_sheet_id);
-
-      const transactionsSheet = sheets.find((s) =>
-        s.name.toLowerCase().includes('transaction')
-      );
-      const categoriesSheet = sheets.find((s) =>
-        s.name.toLowerCase().includes('categor')
-      );
-
-      if (!transactionsSheet || !categoriesSheet) {
-        throw new Error('Could not find required sheets');
-      }
-
-      const transactionsData = await fetchSheetData(settings.google_sheet_id, transactionsSheet.name);
-      const freshTransactions = parseTransactionsFromSheet(transactionsData);
-      setTransactions(freshTransactions);
-
-      const categoriesData = await fetchSheetData(settings.google_sheet_id, categoriesSheet.name);
-      const freshCategories = parseCategoriesFromSheet(categoriesData);
-      setCategories(freshCategories);
-
-      const syncTime = new Date();
-      setLastSyncTime(syncTime);
-
-      await Promise.all([
-        fetch('/api/user-settings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ last_sync_time: syncTime.toISOString() }),
-        }),
-        saveToCache(freshTransactions, freshCategories),
-      ]);
-    } catch (error: any) {
-      console.error('Error refreshing data:', error);
-      if (error?.message?.includes('Google access token')) {
-        toast.error('Google connection expired.', {
-          description: 'Re-authenticate to continue syncing your data.',
-          action: { label: 'Reconnect', onClick: () => signInWithGoogle() },
-          duration: 10000,
-        });
-      } else {
-        toast.error('Failed to refresh data. Please try again.');
-      }
     }
   };
 
@@ -306,12 +242,12 @@ export default function CashFlowPage() {
 
               {/* Sync Status */}
               <div className="hidden lg:block">
-                <SyncStatus onRefresh={handleRefresh} />
+                <SyncStatus />
               </div>
 
               {/* Actions */}
               <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-                {hasData && <UnassignedTransactions transactions={transactions} dateRange={dateRange} />}
+                {hasData && <UnassignedTransactions />}
                 {user ? (
                   <UserMenu />
                 ) : (

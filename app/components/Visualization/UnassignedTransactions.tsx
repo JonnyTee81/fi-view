@@ -2,14 +2,12 @@
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Transaction } from '@/lib/types/transactions';
+import { useData } from '@/app/contexts/DataContext';
+import { useDateRange } from '@/app/contexts/DateRangeContext';
 
-interface UnassignedTransactionsProps {
-  transactions: Transaction[];
-  dateRange: { startDate: Date; endDate: Date };
-}
-
-export default function UnassignedTransactions({ transactions, dateRange }: UnassignedTransactionsProps) {
+export default function UnassignedTransactions() {
+  const { transactions } = useData();
+  const { dateRange } = useDateRange();
   const [isOpen, setIsOpen] = useState(false);
 
   // Filter for unassigned transactions (no category or empty category)

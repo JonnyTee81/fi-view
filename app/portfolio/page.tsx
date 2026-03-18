@@ -12,7 +12,7 @@ import AccountPerformanceTable from '@/app/components/Portfolio/AccountPerforman
 import ContributionProgressBars from '@/app/components/Portfolio/ContributionProgressBars';
 import Footer from '@/app/components/Footer';
 import UserMenu from '@/app/components/UserMenu';
-import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X } from 'lucide-react';
+import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X, LineChart } from 'lucide-react';
 
 // Sample data imports
 import {
@@ -30,8 +30,9 @@ import { CONTRIBUTION_LIMITS_2026 } from '@/lib/types/portfolio';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: false },
+  { name: 'Trends', href: '/trends', icon: LineChart, active: false },
   { name: 'Portfolio', href: '/portfolio', icon: TrendingUp, active: true },
-  { name: 'Transactions', href: '#', icon: Receipt, active: false, comingSoon: true },
+  { name: 'Transactions', href: '/transactions', icon: Receipt, active: false },
   { name: 'Budget', href: '#', icon: Wallet, active: false, comingSoon: true },
 ];
 

@@ -11,12 +11,13 @@ import UserMenu from '@/app/components/UserMenu';
 import Footer from '@/app/components/Footer';
 import { Card } from '@/app/components/ui/card';
 import { SkeletonCard } from '@/app/components/ui/skeleton';
-import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X, Download, AlertCircle } from 'lucide-react';
+import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X, Download, AlertCircle, LineChart } from 'lucide-react';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: false },
+  { name: 'Trends', href: '/trends', icon: LineChart, active: false },
   { name: 'Portfolio', href: '/portfolio', icon: TrendingUp, active: false },
   { name: 'Transactions', href: '/transactions', icon: Receipt, active: true },
   { name: 'Budget', href: '#', icon: Wallet, active: false, comingSoon: true },

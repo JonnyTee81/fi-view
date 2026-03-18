@@ -8,12 +8,13 @@ import { useAuth } from '@/app/contexts/AuthContext';
 import { useTrendData, TrendGranularity } from '@/hooks/useTrendData';
 import DateRangeSelector from '@/app/components/Controls/DateRangeSelector';
 import TrendChart from '@/app/components/Visualization/TrendChart';
+import SpendingSunburst from '@/app/components/Visualization/SpendingSunburst';
 import TransactionTable from '@/app/components/Visualization/TransactionTable';
 import UserMenu from '@/app/components/UserMenu';
 import Footer from '@/app/components/Footer';
 import { Card } from '@/app/components/ui/card';
 import { SkeletonCard, SkeletonSankey } from '@/app/components/ui/skeleton';
-import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X, AlertCircle, LineChart } from 'lucide-react';
+import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X, AlertCircle, LineChart, PieChart } from 'lucide-react';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: false },
@@ -198,6 +199,24 @@ export default function TrendsPage() {
                   granularity={granularity}
                   onGranularityChange={setGranularity}
                   onBarClick={handleBarClick}
+                />
+              </Card>
+
+              {/* Spending Sunburst */}
+              <Card className="bg-slate-900/50 border-slate-800/50 backdrop-blur-sm p-4 sm:p-6">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg shadow-violet-500/20">
+                    <PieChart className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-base sm:text-lg font-semibold text-white">Spending Breakdown</h2>
+                    <p className="text-xs text-slate-400">Hover a segment to inspect · Click a group to expand categories</p>
+                  </div>
+                </div>
+                <SpendingSunburst
+                  transactions={transactions}
+                  categories={categories}
+                  dateRange={dateRange}
                 />
               </Card>
 

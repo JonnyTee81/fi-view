@@ -14,7 +14,8 @@ export function transformToSankeyData(
   dateRange: { startDate: Date; endDate: Date },
   showSavings: boolean = true,
   viewMode: ViewMode = 'all',
-  excludedCategories: Set<string> = new Set()
+  excludedCategories: Set<string> = new Set(),
+  showCategories: boolean = true
 ): SankeyData {
   // Filter transactions by date range and exclude those without a category
   const filteredTransactions = transactions.filter(
@@ -126,6 +127,15 @@ export function transformToSankeyData(
       }
     }
 
+    if (!showCategories) {
+      return {
+        nodes: nodes.filter(n => (n.level ?? 0) < 2),
+        links: links.filter(l => {
+          const target = typeof l.target === 'string' ? l.target : (l.target as SankeyNode).id;
+          return nodes.filter(n => (n.level ?? 0) < 2).some(n => n.id === target);
+        }),
+      };
+    }
     return { nodes, links };
   }
 
@@ -161,23 +171,25 @@ export function transformToSankeyData(
       links.push({ source: 'Income', target: group, value: groupTotal });
     });
 
-    // Category nodes at Level 2 + links from groups
-    groupToCategoryAggregation.forEach((value, key) => {
-      const [group, category] = key.split('→');
-      if (!nodeIds.has(category)) {
-        nodes.push({
-          id: category,
-          name: category,
-          value: 0,
-          level: 2,
-          type: 'Expense',
-          group,
-          color: getColorForNode(group, 'Expense'),
-        });
-        nodeIds.add(category);
-      }
-      links.push({ source: group, target: category, value });
-    });
+    if (showCategories) {
+      // Category nodes at Level 2 + links from groups
+      groupToCategoryAggregation.forEach((value, key) => {
+        const [group, category] = key.split('→');
+        if (!nodeIds.has(category)) {
+          nodes.push({
+            id: category,
+            name: category,
+            value: 0,
+            level: 2,
+            type: 'Expense',
+            group,
+            color: getColorForNode(group, 'Expense'),
+          });
+          nodeIds.add(category);
+        }
+        links.push({ source: group, target: category, value });
+      });
+    }
 
     return { nodes, links };
   }
@@ -219,24 +231,26 @@ export function transformToSankeyData(
   });
 
   // Level 1 → Level 2 links (Expense Groups → Categories)
-  groupToCategoryAggregation.forEach((value, key) => {
-    const [group, category] = key.split('→');
+  if (showCategories) {
+    groupToCategoryAggregation.forEach((value, key) => {
+      const [group, category] = key.split('→');
 
-    if (!nodeIds.has(category)) {
-      nodes.push({
-        id: category,
-        name: category,
-        value: 0,
-        level: 2,
-        type: 'Expense',
-        group,
-        color: getColorForNode(group, 'Expense'),
-      });
-      nodeIds.add(category);
-    }
+      if (!nodeIds.has(category)) {
+        nodes.push({
+          id: category,
+          name: category,
+          value: 0,
+          level: 2,
+          type: 'Expense',
+          group,
+          color: getColorForNode(group, 'Expense'),
+        });
+        nodeIds.add(category);
+      }
 
-    links.push({ source: group, target: category, value });
-  });
+      links.push({ source: group, target: category, value });
+    });
+  }
 
   // Savings node
   if (showSavings) {

@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/contexts/AuthContext';
-import { useTheme } from '@/app/contexts/ThemeContext';
 import { createClient } from '@/lib/supabase/client';
 import SankeyDiagram from '@/app/components/Visualization/SankeyDiagram';
 import FlowSummary from '@/app/components/Visualization/FlowSummary';
@@ -20,7 +19,7 @@ import { getSampleTransactions, getSampleCategories } from '@/lib/dataProcessing
 import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
 import { SkeletonCard, SkeletonSankey } from '@/app/components/ui/skeleton';
-import { BarChart3, Settings, TrendingUp, PieChart, AlertCircle, Menu, X, Receipt, Wallet, Info, Download, Sun, Moon, LineChart } from 'lucide-react';
+import { BarChart3, TrendingUp, PieChart, AlertCircle, Menu, X, Receipt, Wallet, Info, Download, LineChart } from 'lucide-react';
 import Link from 'next/link';
 import UserMenu from '@/app/components/UserMenu';
 import SyncStatus from '@/app/components/SyncStatus';
@@ -47,9 +46,9 @@ const navItems = [
 export default function CashFlowPage() {
   const router = useRouter();
   const { user, signInWithGoogle } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const { dateRange, setDateRange } = useDateRange();
   const [showSavings, setShowSavings] = useState(true);
+  const [showCategories, setShowCategories] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('all');
   const [excludedCategories, setExcludedCategories] = useState<Set<string>>(new Set());
   const [selectedNodeName, setSelectedNodeName] = useState<string | null>('Total Income');
@@ -57,7 +56,7 @@ export default function CashFlowPage() {
   const [isAutoRefreshing, setIsAutoRefreshing] = useState(false);
   const sankeyRef = useRef<HTMLDivElement>(null);
   const { transactions, categories, setTransactions, setCategories, saveToCache, setLastSyncTime, loadFromGoogleSheets, loading, refreshInBackground, isDataStale } = useData();
-  const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings, viewMode, excludedCategories);
+  const sankeyData = useSankeyData(transactions, categories, dateRange, showSavings, viewMode, excludedCategories, showCategories);
 
   const handleLoadSample = () => {
     setTransactions(getSampleTransactions());
@@ -312,14 +311,6 @@ export default function CashFlowPage() {
 
               {/* Actions */}
               <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-                {/* Theme toggle */}
-                <button
-                  onClick={toggleTheme}
-                  className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:border-slate-600 text-slate-400 hover:text-white transition-colors"
-                  title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                >
-                  {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                </button>
                 {hasData && <UnassignedTransactions transactions={transactions} dateRange={dateRange} />}
                 {user ? (
                   <UserMenu />
@@ -443,7 +434,7 @@ export default function CashFlowPage() {
 
                 const spendingLinks = sankeyData.links.filter(link => {
                   const targetNode = sankeyData.nodes.find(n => n.id === link.target);
-                  return targetNode && targetNode.level === 2 && targetNode.name !== 'Savings';
+                  return targetNode && targetNode.level === 1 && targetNode.type === 'Expense';
                 });
 
                 const totalSpending = spendingLinks.reduce((sum, link) => sum + link.value, 0);
@@ -524,6 +515,16 @@ export default function CashFlowPage() {
                               className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-teal-500 focus:ring-teal-500 focus:ring-offset-slate-900"
                             />
                             <span className="text-sm text-slate-300">Show Savings</span>
+                          </label>
+                          {/* Show categories (level 3) toggle */}
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={showCategories}
+                              onChange={(e) => setShowCategories(e.target.checked)}
+                              className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-teal-500 focus:ring-teal-500 focus:ring-offset-slate-900"
+                            />
+                            <span className="text-sm text-slate-300">Show Categories</span>
                           </label>
                         </div>
                       </div>

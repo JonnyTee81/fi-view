@@ -11,6 +11,7 @@ import {
   parseCategoriesFromSheet,
 } from '@/lib/googleSheets/supabaseClient';
 import { retryWithBackoff, normalizeError, logError } from '@/lib/utils/errorHandler';
+import { toast } from 'sonner';
 
 interface DataContextType {
   transactions: Transaction[];
@@ -22,6 +23,7 @@ interface DataContextType {
   loadFromCache: () => Promise<boolean>;
   loadFromGoogleSheets: () => Promise<void>;
   refreshInBackground: () => Promise<boolean>;
+  refresh: () => Promise<void>;
   isDataStale: () => boolean;
   loading: boolean;
   lastSyncTime: Date | null;
@@ -35,7 +37,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
-  const { user } = useAuth();
+  const { user, signInWithGoogle } = useAuth();
 
   const saveToCache = async (freshTransactions?: Transaction[], freshCategories?: Category[]) => {
     const txns = freshTransactions ?? transactions;
@@ -266,6 +268,51 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const refresh = async () => {
+    if (!user) return;
+    try {
+      const response = await fetch('/api/user-settings');
+      const { data: settings } = await response.json();
+      if (!settings?.google_sheet_id) throw new Error('No Google Sheet configured');
+
+      const sheets = await listSheets(settings.google_sheet_id);
+      const transactionsSheet = sheets.find((s) => s.name.toLowerCase().includes('transaction'));
+      const categoriesSheet = sheets.find((s) => s.name.toLowerCase().includes('categor'));
+      if (!transactionsSheet || !categoriesSheet) throw new Error('Could not find required sheets');
+
+      const transactionsData = await fetchSheetData(settings.google_sheet_id, transactionsSheet.name);
+      const freshTransactions = parseTransactionsFromSheet(transactionsData);
+      setTransactions(freshTransactions);
+
+      const categoriesData = await fetchSheetData(settings.google_sheet_id, categoriesSheet.name);
+      const freshCategories = parseCategoriesFromSheet(categoriesData);
+      setCategories(freshCategories);
+
+      const syncTime = new Date();
+      setLastSyncTime(syncTime);
+
+      await Promise.all([
+        fetch('/api/user-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ last_sync_time: syncTime.toISOString() }),
+        }),
+        saveToCache(freshTransactions, freshCategories),
+      ]);
+    } catch (error: any) {
+      console.error('Error refreshing data:', error);
+      if (error?.message?.includes('Google access token')) {
+        toast.error('Google connection expired.', {
+          description: 'Re-authenticate to continue syncing your data.',
+          action: { label: 'Reconnect', onClick: () => signInWithGoogle() },
+          duration: 10000,
+        });
+      } else {
+        toast.error('Failed to refresh data. Please try again.');
+      }
+    }
+  };
+
   const clearData = () => {
     setTransactions([]);
     setCategories([]);
@@ -295,6 +342,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         loadFromCache,
         loadFromGoogleSheets,
         refreshInBackground,
+        refresh,
         isDataStale,
         loading,
         lastSyncTime,

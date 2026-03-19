@@ -12,7 +12,10 @@ import AccountPerformanceTable from '@/app/components/Portfolio/AccountPerforman
 import ContributionProgressBars from '@/app/components/Portfolio/ContributionProgressBars';
 import Footer from '@/app/components/Footer';
 import UserMenu from '@/app/components/UserMenu';
-import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X } from 'lucide-react';
+import SyncStatus from '@/app/components/SyncStatus';
+import UnassignedTransactions from '@/app/components/Visualization/UnassignedTransactions';
+import { useData } from '@/app/contexts/DataContext';
+import { BarChart3, TrendingUp, Receipt, Wallet, Menu, X, LineChart } from 'lucide-react';
 
 // Sample data imports
 import {
@@ -30,13 +33,16 @@ import { CONTRIBUTION_LIMITS_2026 } from '@/lib/types/portfolio';
 
 const navItems = [
   { name: 'Cash Flow', href: '/cash-flow', icon: BarChart3, active: false },
+  { name: 'Trends', href: '/trends', icon: LineChart, active: false },
   { name: 'Portfolio', href: '/portfolio', icon: TrendingUp, active: true },
-  { name: 'Transactions', href: '#', icon: Receipt, active: false, comingSoon: true },
+  { name: 'Transactions', href: '/transactions', icon: Receipt, active: false },
   { name: 'Budget', href: '#', icon: Wallet, active: false, comingSoon: true },
 ];
 
 export default function PortfolioPage() {
   const { dateRange, setDateRange } = useDateRange();
+  const { transactions } = useData();
+  const hasData = transactions.length > 0;
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Generate sample data
@@ -174,8 +180,9 @@ export default function PortfolioPage() {
                 </Link>
               </div>
 
-              {/* User Menu */}
-              <div className="ml-auto">
+              <div className="hidden lg:block"><SyncStatus /></div>
+              <div className="ml-auto flex items-center gap-2 sm:gap-3">
+                {hasData && <UnassignedTransactions />}
                 <UserMenu />
               </div>
             </div>

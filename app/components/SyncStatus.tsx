@@ -6,12 +6,8 @@ import { useData } from '@/app/contexts/DataContext';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { Button } from '@/app/components/ui/button';
 
-interface SyncStatusProps {
-  onRefresh: () => Promise<void>;
-}
-
-export default function SyncStatus({ onRefresh }: SyncStatusProps) {
-  const { lastSyncTime, isDataStale } = useData();
+export default function SyncStatus() {
+  const { lastSyncTime, isDataStale, refresh } = useData();
   const { user } = useAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -20,7 +16,7 @@ export default function SyncStatus({ onRefresh }: SyncStatusProps) {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      await onRefresh();
+      await refresh();
     } finally {
       setIsRefreshing(false);
     }

@@ -17,6 +17,7 @@ interface Props {
   externalSelectedNode?: string | null;
   onNodeSelect?: (nodeName: string | null) => void;
   alwaysShowDetails?: boolean;
+  onExportSVG?: (svgEl: SVGSVGElement) => void;
 }
 
 type SankeyNodeExtended = {
@@ -57,7 +58,7 @@ const generateCategoryColors = (items: Array<{ name: string; value: number }>) =
   }));
 };
 
-export default function SankeyDiagram({ data, transactions, categories, dateRange, width = 1200, height = 600, externalSelectedNode, onNodeSelect, alwaysShowDetails = false }: Props) {
+export default function SankeyDiagram({ data, transactions, categories, dateRange, width = 1200, height = 600, externalSelectedNode, onNodeSelect, alwaysShowDetails = false, onExportSVG }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedNode, setSelectedNode] = useState<SankeyNodeExtended | null>(null);
@@ -407,8 +408,25 @@ export default function SankeyDiagram({ data, transactions, categories, dateRang
     );
   }
 
+  const handleExportSVG = () => {
+    if (svgRef.current && onExportSVG) onExportSVG(svgRef.current);
+  };
+
   return (
     <div className="space-y-4">
+      {onExportSVG && (
+        <div className="flex justify-end">
+          <button
+            onClick={handleExportSVG}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:border-slate-600 text-sm text-slate-300 hover:text-white transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export SVG
+          </button>
+        </div>
+      )}
       <div ref={containerRef} className="w-full">
         <svg
           ref={svgRef}

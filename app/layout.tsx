@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DataProvider } from "./contexts/DataContext";
 import { DateRangeProvider } from "./contexts/DateRangeContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Toaster } from "sonner";
 
@@ -33,13 +34,15 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ErrorBoundary>
-          <AuthProvider>
-            <DataProvider>
-              <DateRangeProvider>
-                {children}
-              </DateRangeProvider>
-            </DataProvider>
-          </AuthProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              <DataProvider>
+                <DateRangeProvider>
+                  {children}
+                </DateRangeProvider>
+              </DataProvider>
+            </AuthProvider>
+          </ThemeProvider>
         </ErrorBoundary>
         <Toaster
           theme="dark"

@@ -42,6 +42,23 @@ body {
   color: white;
 }
 
+/* Light theme overrides */
+[data-theme="light"] {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --sidebar-bg: #f1f5f9;
+  --sidebar-hover: #e2e8f0;
+  --card-bg: #ffffff;
+  --border: #cbd5e1;
+  --accent-blue: #3b82f6;
+  --accent-green: #059669;
+}
+
+[data-theme="light"] body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;

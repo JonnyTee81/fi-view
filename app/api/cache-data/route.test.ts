@@ -55,6 +55,7 @@ import { GET } from './route';
 
 function createQueryBuilder(table: Table) {
   let start = 0;
+  let end = Number.MAX_SAFE_INTEGER;
   let userId: string | undefined;
   const orders: Array<{ column: string; ascending: boolean }> = [];
 
@@ -73,8 +74,9 @@ function createQueryBuilder(table: Table) {
       orders.push({ column, ascending: options.ascending });
       return builder;
     }),
-    range: vi.fn((nextStart: number) => {
+    range: vi.fn((nextStart: number, nextEnd: number) => {
       start = nextStart;
+      end = nextEnd;
       return builder;
     }),
     then: (resolve: (value: unknown) => unknown) => {
@@ -105,7 +107,7 @@ function createQueryBuilder(table: Table) {
       const pageStart = mockConfig.repeatFirstPageAfter !== undefined && start >= mockConfig.repeatFirstPageAfter
         ? 0
         : start;
-      const page = rows.slice(pageStart, pageStart + mockConfig.responseCap);
+      const page = rows.slice(pageStart, Math.min(end + 1, pageStart + mockConfig.responseCap));
       return Promise.resolve({
         data: page,
         error: null,

@@ -1,0 +1,41 @@
+# VizFlow engineering instructions
+
+VizFlow (`fi-view`) is a local-first financial intelligence dashboard for personal and household use. Read the product, architecture, financial-domain and delivery context before making material changes:
+
+- [Product vision](docs/PRODUCT.md)
+- [Current and planned architecture](docs/ARCHITECTURE.md)
+- [Canonical financial rules](docs/FINANCIAL_RULES.md)
+- [Delivery roadmap](docs/ROADMAP.md)
+
+## Repository map
+
+- `app/` — Next.js App Router pages, API routes, contexts and UI components.
+- `lib/dataProcessing/` — CSV/Google Sheets parsing, sample data and Sankey transformation.
+- `lib/utils/` — date, period, formatting and portfolio calculations.
+- `lib/googleSheets/` — Google Sheets reads using the Supabase OAuth provider token.
+- `lib/supabase/` and `supabase/` — Supabase clients, schema and migrations.
+- `public/` and `scripts/` — static assets and extension/build helpers.
+
+Important entry points include `app/page.tsx`, `app/cash-flow/page.tsx`, `app/portfolio/page.tsx`, `app/contexts/DataContext.tsx`, `app/api/cache-data/route.ts`, and `lib/dataProcessing/sankeyTransform.ts`.
+
+## Commands and verification
+
+The repository currently defines:
+
+```bash
+npm run dev
+npm run lint
+npm run build
+npm run build:extension
+npm run start
+```
+
+There is no established `test` or `typecheck` npm script at the baseline. Do not claim automated regression or type-check coverage until a supported command is added and run. Use targeted static inspection for documentation-only work. For financial calculations or synchronization changes, add or update regression tests when the testing foundation is available, covering edge cases and preserving prior valid data on failure. Critical browser journeys should be verified with Playwright once browser-test infrastructure exists.
+
+## Data, privacy and scope
+
+Tiller is the authoritative financial record. VizFlow is read-only with respect to Tiller and Google Sheets: it visualizes, analyzes and recommends corrections; it must not write to either source or request write permissions. VizFlow may persist its own approved cache, reporting preferences, category mappings and exclusions.
+
+Do not access real financial accounts, credentials, environment-file contents, personal financial exports or external financial services without explicit user authorization. Synthetic data is required for routine development and verification. Never include secrets, real financial records or unauthorized external-service data in code, documentation, logs or tests.
+
+Preserve unrelated user work and keep each change narrowly scoped. Keep documentation synchronized with material product, architecture or financial-policy changes. Get explicit approval before remote publication, merging, production deployment, significant architecture, security/privacy or recurring-cost decisions. Do not assume personal Codex skills are installed.

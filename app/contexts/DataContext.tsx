@@ -20,7 +20,7 @@ interface DataContextType {
   setCategories: (categories: Category[]) => void;
   clearData: () => void;
   saveToCache: (freshTransactions?: Transaction[], freshCategories?: Category[]) => Promise<void>;
-  loadFromCache: () => Promise<boolean>;
+  loadFromCache: () => Promise<CacheLoadResult>;
   loadFromGoogleSheets: () => Promise<void>;
   refreshInBackground: () => Promise<boolean>;
   refresh: () => Promise<void>;
@@ -28,6 +28,119 @@ interface DataContextType {
   loading: boolean;
   lastSyncTime: Date | null;
   setLastSyncTime: (time: Date | null) => void;
+}
+
+export type CacheLoadResult = 'loaded' | 'empty' | 'failed';
+
+type CachedTransactionRow = {
+  date: string;
+  description: string | null;
+  category: string | null;
+  amount: number | string;
+  account: string | null;
+};
+
+type CachedCategoryRow = {
+  category: string;
+  group_name: string;
+  type: string;
+  hide_from_reports: boolean;
+};
+
+type ParsedCacheResult = {
+  transactions: Transaction[];
+  categories: Category[];
+};
+
+type CacheSettingsResponse = {
+  ok: boolean;
+  json: () => Promise<unknown>;
+} | null;
+
+type CacheApplicationOptions = {
+  readCache: () => Promise<unknown>;
+  readSettings: () => Promise<CacheSettingsResponse>;
+  setTransactions: (transactions: Transaction[]) => void;
+  setCategories: (categories: Category[]) => void;
+  setLastSyncTime: (time: Date) => void;
+  onError?: (error: unknown) => void;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+export function parseCacheResponse(data: unknown): ParsedCacheResult {
+  if (
+    !isRecord(data) ||
+    !Array.isArray(data.transactions) ||
+    !Array.isArray(data.categories)
+  ) {
+    throw new Error('Cache response must contain transactions and categories arrays');
+  }
+
+  const loadedTransactions: Transaction[] = (data.transactions as CachedTransactionRow[]).map((t) => ({
+    date: new Date(t.date),
+    description: t.description ?? undefined,
+    category: t.category ?? '',
+    amount: parseFloat(String(t.amount)),
+    account: t.account ?? undefined,
+  }));
+  const loadedCategories: Category[] = (data.categories as CachedCategoryRow[]).map((c) => ({
+    category: c.category,
+    group: c.group_name,
+    type: c.type as 'Income' | 'Expense',
+    hideFromReports: c.hide_from_reports,
+  }));
+
+  return { transactions: loadedTransactions, categories: loadedCategories };
+}
+
+export function applyCacheResult(
+  cacheResult: ParsedCacheResult,
+  setTransactions: (transactions: Transaction[]) => void,
+  setCategories: (categories: Category[]) => void
+): CacheLoadResult {
+  setTransactions(cacheResult.transactions);
+  setCategories(cacheResult.categories);
+  return cacheResult.transactions.length > 0 ? 'loaded' : 'empty';
+}
+
+export async function loadAndApplyCache(options: CacheApplicationOptions): Promise<CacheLoadResult> {
+  try {
+    const cacheResult = await retryWithBackoff(
+      async () => {
+        const parsedCache = parseCacheResponse(await options.readCache());
+        let loadedLastSyncTime: Date | null = null;
+        const settingsResponse = await options.readSettings();
+        if (settingsResponse?.ok) {
+          const settingsData = await settingsResponse.json();
+          if (isRecord(settingsData) && isRecord(settingsData.data) && settingsData.data.last_sync_time) {
+            loadedLastSyncTime = new Date(String(settingsData.data.last_sync_time));
+          }
+        }
+        return { ...parsedCache, loadedLastSyncTime };
+      },
+      { maxRetries: 2, initialDelay: 1000 }
+    );
+
+    const result = applyCacheResult(
+      cacheResult,
+      options.setTransactions,
+      options.setCategories
+    );
+    if (cacheResult.loadedLastSyncTime) {
+      options.setLastSyncTime(cacheResult.loadedLastSyncTime);
+    }
+    return result;
+  } catch (error) {
+    options.onError?.(error);
+    return 'failed';
+  }
+}
+
+export function shouldInitializeFromGoogleSheets(cacheLoadResult: CacheLoadResult): boolean {
+  return cacheLoadResult === 'empty';
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -58,69 +171,36 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const loadFromCache = async (): Promise<boolean> => {
+  const loadFromCache = async (): Promise<CacheLoadResult> => {
     if (!user) {
-      return false;
+      return 'failed';
     }
 
     setLoading(true);
-    let dataFound = false;
+    let cacheLoadResult: CacheLoadResult = 'failed';
     try {
-      await retryWithBackoff(
-        async () => {
-          // Load cached data
+      cacheLoadResult = await loadAndApplyCache({
+        readCache: async () => {
           const response = await fetch('/api/cache-data');
           if (!response.ok) {
             throw new Error(`Failed to load cache: ${response.statusText}`);
           }
-          const data = await response.json();
-
-          if (data.transactions && data.transactions.length > 0) {
-            // Convert cached data back to Transaction type
-            const loadedTransactions: Transaction[] = data.transactions.map((t: any) => ({
-              date: new Date(t.date),
-              description: t.description,
-              category: t.category,
-              amount: parseFloat(t.amount),
-              account: t.account,
-            }));
-            setTransactions(loadedTransactions);
-            dataFound = true;
-          }
-
-          if (data.categories && data.categories.length > 0) {
-            // Convert cached data back to Category type
-            const loadedCategories: Category[] = data.categories.map((c: any) => ({
-              category: c.category,
-              group: c.group_name,
-              type: c.type as 'Income' | 'Expense',
-              hideFromReports: c.hide_from_reports,
-            }));
-            setCategories(loadedCategories);
-          }
-
-          // Load last sync time from user settings
-          const settingsResponse = await fetch('/api/user-settings');
-          if (settingsResponse.ok) {
-            const { data: settings } = await settingsResponse.json();
-            if (settings?.last_sync_time) {
-              setLastSyncTime(new Date(settings.last_sync_time));
-            }
-          }
+          return response.json();
         },
-        {
-          maxRetries: 2,
-          initialDelay: 1000,
-        }
-      );
-    } catch (error) {
-      const appError = normalizeError(error);
-      logError(appError, 'loadFromCache');
-      console.error('Error loading from cache:', appError.userMessage);
+        readSettings: () => fetch('/api/user-settings'),
+        setTransactions,
+        setCategories,
+        setLastSyncTime,
+        onError: (error) => {
+          const appError = normalizeError(error);
+          logError(appError, 'loadFromCache');
+          console.error('Error loading from cache:', appError.userMessage);
+        },
+      });
     } finally {
       setLoading(false);
     }
-    return dataFound;
+    return cacheLoadResult;
   };
 
   const loadFromGoogleSheets = async () => {
@@ -322,8 +402,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Auto-load on login: try cache first, fall back to Google Sheets if cache is empty
   useEffect(() => {
     if (user && transactions.length === 0 && categories.length === 0) {
-      loadFromCache().then((dataFound) => {
-        if (!dataFound) {
+      loadFromCache().then((cacheLoadResult) => {
+        if (shouldInitializeFromGoogleSheets(cacheLoadResult)) {
           loadFromGoogleSheets();
         }
       });

@@ -47,7 +47,9 @@ flowchart LR
   A --> C
 ```
 
-The cache API currently deletes existing transactions/categories before chunked inserts. Cache GET uses a single ordered Supabase query for transactions and returns categories separately. Synchronization timestamps are managed by application logic in `DataContext`.
+The cache API currently deletes existing transactions/categories before chunked inserts. Cache GET retrieves transactions and categories with count-backed range pagination. The first page requests an exact eligible-row count; subsequent pages advance by the number of rows actually returned until that verified total is reached. Transactions are ordered by `date DESC, id ASC`, and categories by `id ASC`, so tied dates and repeated reads have deterministic ordering. Each page remains scoped to the authenticated user.
+
+The GET route returns a successful `transactions`/`categories` payload only after both complete reads succeed. Missing first-page count metadata, premature empty pages, duplicate IDs or other non-progress conditions fail the request rather than returning a partial payload. `DataContext.loadFromCache` stages both converted datasets and exposes explicit `loaded`, `empty` or `failed` outcomes: `loaded` requires nonempty transactions, while category-only and fully empty caches are `empty`. It applies cache state only after a complete response, preserves the prior in-memory datasets when retrieval fails, and triggers Google Sheets initialization only for a confirmed successful empty cache.
 
 ## Confirmed implementation defects and limitations
 
@@ -56,13 +58,13 @@ The cache API currently deletes existing transactions/categories before chunked 
 - `POST` in `app/api/cache-data/route.ts` performs separate delete and insert operations without an encompassing atomic transaction. A partial replacement is therefore possible in the implementation; observed runtime frequency/impact is unverified.
 - `saveToCache` in `app/contexts/DataContext.tsx` awaits `fetch('/api/cache-data', { method: 'POST', ... })` but does not inspect the response status. A failed HTTP response can therefore be treated as a completed save by the caller; runtime impact is unverified.
 - `loadFromGoogleSheets`, `refreshInBackground` and `refresh` in `app/contexts/DataContext.tsx` update/persist `last_sync_time` before cache persistence is established. The ordering is confirmed; whether users observe an incorrect successful timestamp depends on runtime failure behavior and is unverified.
-- `GET` in `app/api/cache-data/route.ts` performs one unpaginated transaction query. Actual truncation is unverified.
 - `signInWithGoogle` in `app/contexts/AuthContext.tsx` requests `https://www.googleapis.com/auth/drive.readonly` in addition to `spreadsheets.readonly`; the broader scope is confirmed and remains a privacy review item.
 - The current transaction type contains date, category, amount, description and account, but no explicit stable source identity. Cache inserts therefore do not demonstrate duplicate prevention.
 - Category types in `supabase/schema.sql` are limited to `Income` and `Expense`, while transformation code also checks for `Transfer`; the transfer model is not yet canonical.
 - Demo/sample state is local in React, but the normal authenticated startup path is cache-first and then Google Sheets. Independence from Supabase for all demo/local workflows is not established.
 - `package.json` has supported `test` and `typecheck` scripts in addition to
   `dev`, `lint`, `build`, `build:extension` and `start`.
+- Cache retrieval completeness is verified for a stable dataset by the exact first-page count, range advancement, deterministic ordering and fail-safe progress checks. Concurrent cache replacement can still mix generations because cache writes remain separate delete/insert operations; snapshot consistency is not provided by this retrieval change.
 
 These are source-confirmed implementation conditions. Runtime impact remains explicitly unverified unless stated otherwise.
 
@@ -78,7 +80,7 @@ Introduce local persistence while retaining Supabase compatibility. The product 
 
 - Which local persistence technology and synchronization/conflict model to use.
 - The stable transaction identity and duplicate-detection key across Tiller imports.
-- Whether to paginate cached retrieval and how to represent sync completeness.
+- How to provide snapshot consistency across concurrent cache replacement generations.
 - The canonical transfer/refund/unresolved data model and shared calculation service boundary.
 - How to enforce retention independently from reporting history.
 - The least-privilege Google OAuth scope and account-deletion contract.

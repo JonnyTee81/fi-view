@@ -17,6 +17,18 @@ Major modules:
 - `lib/utils/periodComparison.ts`, `lib/utils/portfolioCalculations.ts` and visualization components — period, cash-flow and portfolio calculations.
 - `lib/dataProcessing/sampleData.ts` and `portfolioSampleData.ts` — synthetic demo transactions, categories, accounts, balances and contributions. `app/portfolio/page.tsx` currently always generates the sample portfolio path.
 
+### Verification and delivery
+
+The supported local verification commands are `npm test` (the Vitest suite)
+and `npm run typecheck` (`tsc --noEmit`), alongside the existing lint and
+build commands. The tracked `.github/workflows/ci.yml` workflow runs the test
+and typecheck commands on pull requests targeting `main`, pushes to `main`,
+and manual dispatches. The workflow uses read-only repository permissions and
+does not run a Next.js build; Vercel remains the separate build/deployment
+system for that responsibility. Local command results and GitHub-hosted CI
+results are distinct; GitHub execution remains pending until this workflow is
+published and runs.
+
 ### Data flow
 
 ```mermaid
@@ -49,7 +61,8 @@ The cache API currently deletes existing transactions/categories before chunked 
 - The current transaction type contains date, category, amount, description and account, but no explicit stable source identity. Cache inserts therefore do not demonstrate duplicate prevention.
 - Category types in `supabase/schema.sql` are limited to `Income` and `Expense`, while transformation code also checks for `Transfer`; the transfer model is not yet canonical.
 - Demo/sample state is local in React, but the normal authenticated startup path is cache-first and then Google Sheets. Independence from Supabase for all demo/local workflows is not established.
-- `package.json` has `dev`, `lint`, `build`, `build:extension` and `start`, but no `test` or `typecheck` script.
+- `package.json` has supported `test` and `typecheck` scripts in addition to
+  `dev`, `lint`, `build`, `build:extension` and `start`.
 
 These are source-confirmed implementation conditions. Runtime impact remains explicitly unverified unless stated otherwise.
 

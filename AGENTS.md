@@ -27,10 +27,23 @@ npm run dev
 npm run lint
 npm run build
 npm run build:extension
+npm test
+npm run typecheck
 npm run start
 ```
 
-`npm test` runs the Vitest unit-test suite once. There is no established `typecheck` npm script. Do not claim type-check coverage until a supported command is added and run. Use targeted static inspection for documentation-only work. For financial calculations or synchronization changes, add or update regression tests, covering edge cases and preserving prior valid data on failure. Critical browser journeys should be verified with Playwright once browser-test infrastructure exists.
+`npm test` runs the Vitest unit-test suite once and `npm run typecheck` runs
+TypeScript with `tsc --noEmit`. The `.github/workflows/ci.yml` workflow runs
+those two checks on pull requests targeting `main`, pushes to `main`, and
+manual dispatches. Its checks are intentionally separate from Vercel's
+Next.js build/deployment checks; CI does not duplicate the Next.js build.
+Commands verified locally should be described as local verification. A
+GitHub-hosted result is pending until the workflow has run on GitHub. Use
+targeted static inspection for documentation-only work. For financial
+calculations or synchronization changes, add or update regression tests,
+covering edge cases and preserving prior valid data on failure. Critical
+browser journeys should be verified with Playwright once browser-test
+infrastructure exists.
 
 ## Data, privacy and scope
 

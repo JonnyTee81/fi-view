@@ -80,11 +80,13 @@ describe('calculateTotalBalanceAtDate', () => {
     expect(calculateTotalBalanceAtDate(history, requestedDate)).toBe(0);
   });
 
-  it('preserves a legitimate zero balance', () => {
+  it('preserves a newer legitimate zero balance over an older nonzero balance', () => {
     const history = [
-      balance('zero', 'Brokerage', '2025-01-10T00:00:00.000Z', 0),
+      balance('newer-zero', 'Brokerage', '2025-01-10T00:00:00.000Z', 0),
+      balance('older-nonzero', 'Brokerage', '2025-01-01T00:00:00.000Z', 180),
     ];
 
     expect(calculateTotalBalanceAtDate(history, requestedDate)).toBe(0);
+    expect(calculateTotalBalanceAtDate([...history].reverse(), requestedDate)).toBe(0);
   });
 });

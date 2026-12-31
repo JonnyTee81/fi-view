@@ -42,6 +42,8 @@ Preserve transaction identity and prevent duplicate imports. Flag suspected dupl
 
 Display cached data immediately when available. Support configurable daily synchronization, manual refresh and successful synchronization timestamps. Preserve prior valid data when synchronization fails.
 
+Synchronization is successful only when the complete candidate has passed validation and durable persistence has completed. A source read, in-memory application, or partially persisted candidate is not a successful synchronization. An unexpectedly empty result preserves the prior successful dataset and timestamp; an empty dataset is valid only during initial setup or after an explicitly confirmed source reset. The product must explain the distinction and provide recovery options.
+
 ### FR-11 — Persistence and history
 
 Retain Supabase compatibility while introducing local persistence. Cache expiration must remain independent of financial reporting history.
@@ -70,6 +72,43 @@ Provide consolidated household reporting with individual account filtering. Conf
 
 VizFlow may maintain reporting preferences, category mappings, account groups and exclusions. It must never permit individual transaction classification overrides.
 
+## Synchronization validation policy
+
+Validation applies to the complete candidate before it can replace a previously successful dataset. It is severity-based:
+
+| Condition | Severity | Candidate behavior | Reporting behavior |
+|---|---|---|---|
+| Missing category | Unresolved | Retain the record | Keep it visible and separate from recognized totals |
+| Unknown category | Unresolved | Retain the record | Keep it visible and separate from recognized totals |
+| Missing account name | Unresolved | Retain the record | Keep it visible and separate from recognized totals |
+| Missing or invalid date | Rejected | Reject synchronization | Preserve prior valid data and timestamp |
+| Missing or invalid amount | Rejected | Reject synchronization | Preserve prior valid data and timestamp |
+| Missing required column | Rejected | Reject synchronization | Explain the missing column and preserve prior valid data |
+| Completely blank spreadsheet row | Ignored | Ignore the row | Do not treat it as a financial record |
+| Legitimate zero-dollar amount | Accepted | Retain the record | Process normally |
+| Unexpectedly empty result | Rejected by default | Preserve prior valid data and timestamp | Explain that an empty result requires confirmation or recovery |
+| Confirmed initial setup or source reset with no records | Accepted | Establish an empty dataset | Explain that the dataset is intentionally empty |
+
+Malformed financial records are never silently discarded while reporting a successful synchronization. Source corrections remain entirely within Tiller in accordance with FR-04. Unresolved records follow FR-05 and remain visible, but excluded from recognized financial totals.
+
+## Synchronization outcomes
+
+The following terms are distinct:
+
+- **Source retrieval**: reading source sheets or another approved source without changing application state.
+- **Candidate validation**: classifying the complete retrieved candidate using the severity policy above.
+- **Durable persistence**: successfully storing the validated candidate in VizFlow's persistence layer.
+- **Successful synchronization**: validation passed, durable persistence completed, and the successful timestamp was recorded.
+- **In-memory application**: applying a candidate to the active view; this alone is not synchronization success.
+- **Failed synchronization**: retrieval, validation, persistence or timestamp completion failed; prior valid data and timestamp remain active.
+- **Uncertain synchronization**: a network interruption leaves durable persistence status unknown; do not classify the operation as success or failure until persistent storage is reconciled. Keep the previous confirmed display, show an uncertainty warning, avoid duplicate publication or stale replacement during retry, and use confirmed persistent state for the successful timestamp.
+- **Completion with unresolved records**: synchronization succeeded, but retained unresolved records are visibly separate from recognized totals.
+- **Temporary CSV analysis**: isolated in-memory analysis that never changes Tiller cache or synchronization metadata.
+
+## CSV ownership
+
+CSV imports operate in isolated temporary memory. VizFlow clearly identifies CSV as the active source, never overwrites or merges it with the Tiller cache, never changes the Tiller synchronization timestamp, and does not persist CSV financial records. Users can return to the previous Tiller dashboard without resynchronizing. Persistent independent datasets remain deferred.
+
 ## Synthetic worked examples
 
 These examples are deliberately small and suitable for future regression tests.
@@ -86,3 +125,12 @@ These examples are deliberately small and suitable for future regression tests.
 | Legitimate similar purchases | Two same-day coffee purchases, `-$5` each, with distinct source identities | Count both; total spending is `$10`. |
 | Similar transactions with insufficient identity evidence | Two similar `-$5` purchases without enough evidence to establish identity | Preserve both and flag them for investigation; do not choose an identity implementation or discard either automatically. |
 | Failed synchronization | Prior valid cache: income `$2,000`, expense `$800`; refresh fails | Continue displaying the prior cache and prior successful timestamp; show refresh failure and do not replace valid data with an empty/partial result. |
+| Missing category | Transaction has a valid date, amount and account but no category | Retain and display it as unresolved; exclude it from recognized category totals. |
+| Unknown category | Transaction category is not present in the recognized category set | Retain and display it as unresolved; exclude it from recognized category totals. |
+| Missing account | Transaction has a valid date and amount but no account name | Retain and display it as unresolved; exclude it from account-recognized totals. |
+| Invalid date or amount | One record has an invalid date or nonnumeric amount | Reject the entire synchronization; preserve the previous dataset and timestamp. |
+| Blank spreadsheet row | A row contains no financial values | Ignore the row; it is not a rejected financial record. |
+| Zero-dollar transaction | Valid record with amount `$0` | Accept and retain it; zero is not treated as missing or invalid. |
+| Confirmed empty reset | User confirms that the source was intentionally reset and contains no records | Establish an explicitly empty dataset and explain the empty state; this is distinct from a failed retrieval. |
+| Temporary CSV analysis | CSV contains income `$2,000` and expense `$800` | Analyze in isolated memory, label CSV as the source, leave Tiller cache/timestamp unchanged, and allow return to the prior Tiller dashboard. |
+| Ambiguous network completion | Candidate submission is followed by a network interruption before the response is received | Keep the previous confirmed display, show synchronization as uncertain, reconcile persistent storage before retry/result classification, and use confirmed persistence for the timestamp without duplicate publication or stale replacement. |

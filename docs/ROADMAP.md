@@ -38,6 +38,22 @@ Completion: a failed or partial sync preserves the last valid dataset; completen
 
 Dependencies/deferred decisions: source identity fields, cache transaction strategy, retention semantics and Supabase Auth deletion permissions.
 
+### M0.5a — Synchronization contract
+
+The synchronization contract is the canonical policy for candidate validation, durable persistence, timestamps, failed synchronization, unresolved records and temporary CSV analysis. It preserves FR-01 through FR-17 and does not select a database replacement architecture.
+
+Completion criteria:
+
+- Unexpectedly empty results preserve prior successful data and timestamps unless initial setup or an explicitly confirmed reset applies.
+- Required-field failures reject synchronization without silently discarding malformed financial records.
+- Unresolved categories and accounts remain visible and separate from recognized totals.
+- CSV imports are isolated, labeled, non-persistent and independent of the Tiller cache and timestamp.
+- Current behavior and approved intended behavior are clearly distinguished.
+
+Approved operational behavior includes durable-success timestamps, visible failure preservation, duplicate-refresh prevention, stale-request protection, account/sign-out isolation, isolated demo and CSV data, cache-clear state invalidation and uncertain-outcome reconciliation. Stable source identity and duplicate detection remain future implementation work.
+
+Generation-based persistence and transactional replacement remain implementation candidates pending architecture validation.
+
 ## 3. Local development independence
 
 Objective: run the useful local/demo product without a mandatory Supabase dependency while retaining compatibility.

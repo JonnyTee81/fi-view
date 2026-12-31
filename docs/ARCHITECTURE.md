@@ -51,6 +51,52 @@ The cache API currently deletes existing transactions/categories before chunked 
 
 The GET route returns a successful `transactions`/`categories` payload only after both complete reads succeed. Missing first-page count metadata, premature empty pages, duplicate IDs or other non-progress conditions fail the request rather than returning a partial payload. `DataContext.loadFromCache` stages both converted datasets and exposes explicit `loaded`, `empty` or `failed` outcomes: `loaded` requires nonempty transactions, while category-only and fully empty caches are `empty`. It applies cache state only after a complete response, preserves the prior in-memory datasets when retrieval fails, and triggers Google Sheets initialization only for a confirmed successful empty cache.
 
+## Synchronization contract requirements
+
+These are implementation-independent requirements. They do not approve generation-based persistence, transactional replacement, staging tables or any other database design.
+
+The synchronization boundary must distinguish:
+
+1. Source retrieval from application state changes.
+2. Candidate validation from durable persistence.
+3. Durable persistence from successful synchronization timestamp ownership.
+4. In-memory application from durable synchronization success.
+5. Failed synchronization from completion with retained unresolved records.
+6. Temporary CSV analysis from Tiller-backed synchronization.
+
+A complete candidate must be validated before replacing a successful dataset. Missing or invalid dates, amounts or required columns reject the synchronization. Missing/unknown categories and missing account names retain records as unresolved. Blank spreadsheet rows are ignored, and valid zero-dollar amounts are accepted. Unexpectedly empty results preserve the previous successful dataset and timestamp unless initial setup or an explicit source reset has been confirmed.
+
+On failure, both persistent and in-memory state retain the previous successful dataset and timestamp. A successful timestamp represents durable persistence, not merely source retrieval or React state mutation. A successful result may contain unresolved records, but those records must remain visible and separate from recognized financial totals.
+
+Synchronization requests must prevent stale completions from overwriting newer successful results and must isolate account changes and sign-out. Demo data remains separate from synchronized financial data. CSV imports remain isolated in temporary memory, do not merge with or overwrite the Tiller cache, do not modify the Tiller synchronization timestamp and are not persisted.
+
+### Synchronization outcome decision table
+
+| Outcome | State replacement | Timestamp | User-visible result |
+|---|---|---|---|
+| Retrieval failed | No | Preserve prior | Failed with diagnosis and recovery option |
+| Network interruption after submission | No premature replacement | Preserve prior confirmed timestamp until reconciliation | Uncertain status; reconcile persistent storage before retry or final classification |
+| Required column missing | No | Preserve prior | Rejected with missing-column explanation |
+| Invalid date or amount | No | Preserve prior | Rejected with record/field diagnosis |
+| Unexpectedly empty result | No, unless explicitly confirmed | Preserve prior by default | Empty-result warning and recovery options |
+| Confirmed initial setup/reset with no records | Establish empty state | Record according to successful-sync semantics | Explicitly empty source state |
+| Valid candidate with unresolved records | Replace only after durable persistence | Update on durable success | Succeeded with unresolved-data notice |
+| Valid candidate without unresolved records | Replace only after durable persistence | Update on durable success | Succeeded |
+| Temporary CSV analysis | Temporary memory only | Do not change Tiller timestamp | CSV source label and return-to-Tiller action |
+
+### Approved operational behavior
+
+- Successful timestamp reflects durable persistence.
+- Previous valid data remains visible after failure with an understandable warning.
+- Duplicate manual refresh is disabled during synchronization.
+- Stale synchronization attempts cannot overwrite newer successful results.
+- Account changes and sign-out isolate financial state and invalidate outstanding requests.
+- Demo data remains isolated.
+- Explicit cache clearing clears the corresponding in-memory state.
+- Stable source identity and duplicate detection remain separate future work.
+
+If a network interruption occurs after synchronization submission, the outcome is uncertain. The application must not classify it as confirmed success or failure prematurely. It retains the previous confirmed display, indicates uncertainty, reconciles against persistent storage before determining the final result, avoids duplicate publication or stale replacement on retry, and uses confirmed persistent state for the successful timestamp.
+
 ## Confirmed implementation defects and limitations
 
 - Authentication and authorization are user-scoped through Supabase Auth and RLS; account deletion currently deletes application settings/cache and signs out, but the route does not call a privileged Auth identity deletion API.
@@ -85,3 +131,5 @@ Introduce local persistence while retaining Supabase compatibility. The product 
 - How to enforce retention independently from reporting history.
 - The least-privilege Google OAuth scope and account-deletion contract.
 - How real Tiller portfolio balances will be sourced and how timezone/calendar rules will be represented.
+
+Generation-based persistence and transactional replacement remain candidates for satisfying these requirements; neither is an approved implementation in this contract.

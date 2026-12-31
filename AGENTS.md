@@ -30,7 +30,7 @@ npm run build:extension
 npm run start
 ```
 
-There is no established `test` or `typecheck` npm script at the baseline. Do not claim automated regression or type-check coverage until a supported command is added and run. Use targeted static inspection for documentation-only work. For financial calculations or synchronization changes, add or update regression tests when the testing foundation is available, covering edge cases and preserving prior valid data on failure. Critical browser journeys should be verified with Playwright once browser-test infrastructure exists.
+`npm test` runs the Vitest unit-test suite once. There is no established `typecheck` npm script. Do not claim type-check coverage until a supported command is added and run. Use targeted static inspection for documentation-only work. For financial calculations or synchronization changes, add or update regression tests, covering edge cases and preserving prior valid data on failure. Critical browser journeys should be verified with Playwright once browser-test infrastructure exists.
 
 ## Data, privacy and scope
 

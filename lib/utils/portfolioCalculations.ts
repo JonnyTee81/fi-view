@@ -90,18 +90,18 @@ export function calculateTotalBalanceAtDate(
   date: Date
 ): number {
   // Group by account and get most recent balance before/on date
-  const accountBalances = new Map<string, number>();
+  const accountBalances = new Map<string, BalanceHistoryEntry>();
 
   balanceHistory
     .filter(entry => entry.date <= date)
     .forEach(entry => {
       const existing = accountBalances.get(entry.accountName);
-      if (!existing || entry.date > new Date(existing)) {
-        accountBalances.set(entry.accountName, entry.balance);
+      if (!existing || entry.date > existing.date) {
+        accountBalances.set(entry.accountName, entry);
       }
     });
 
-  return Array.from(accountBalances.values()).reduce((sum, balance) => sum + balance, 0);
+  return Array.from(accountBalances.values()).reduce((sum, entry) => sum + entry.balance, 0);
 }
 
 /**

@@ -1,6 +1,74 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 
+const CACHE_PAGE_SIZE = 500;
+
+type CacheTable = 'cached_transactions' | 'cached_categories';
+
+type CacheRow = { id: string } & Record<string, unknown>;
+
+async function retrieveAllRows(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  table: CacheTable,
+  userId: string
+): Promise<CacheRow[]> {
+  const rows: CacheRow[] = [];
+  const seenIds = new Set<string>();
+  let expectedCount: number | null = null;
+
+  while (expectedCount === null || rows.length < expectedCount) {
+    const from = rows.length;
+    const to = from + CACHE_PAGE_SIZE - 1;
+    const isFirstPage = from === 0;
+    let query = supabase
+      .from(table)
+      .select('*', isFirstPage ? { count: 'exact' } : undefined)
+      .eq('user_id', userId);
+
+    if (table === 'cached_transactions') {
+      query = query.order('date', { ascending: false }).order('id', { ascending: true });
+    } else {
+      query = query.order('id', { ascending: true });
+    }
+
+    const { data, error, count } = await query.range(from, to);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (isFirstPage) {
+      if (count === null || count === undefined || count < 0) {
+        throw new Error(`Unable to determine the complete ${table} count`);
+      }
+      expectedCount = count;
+    }
+
+    if (expectedCount === null) {
+      throw new Error(`Unable to determine the complete ${table} count`);
+    }
+
+    const page = (data ?? []) as CacheRow[];
+    if (rows.length + page.length > expectedCount) {
+      throw new Error(`${table} returned more rows than its reported count`);
+    }
+
+    for (const row of page) {
+      if (!row.id || seenIds.has(row.id)) {
+        throw new Error(`${table} retrieval made no safe progress`);
+      }
+      seenIds.add(row.id);
+      rows.push(row);
+    }
+
+    if (rows.length < expectedCount && page.length === 0) {
+      throw new Error(`${table} retrieval made no safe progress`);
+    }
+  }
+
+  return rows;
+}
+
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -9,29 +77,20 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  // Fetch both transactions and categories
-  const { data: transactions, error: transactionsError } = await supabase
-    .from('cached_transactions')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('date', { ascending: false });
+  try {
+    const transactions = await retrieveAllRows(supabase, 'cached_transactions', user.id);
+    const categories = await retrieveAllRows(supabase, 'cached_categories', user.id);
 
-  const { data: categories, error: categoriesError } = await supabase
-    .from('cached_categories')
-    .select('*')
-    .eq('user_id', user.id);
-
-  if (transactionsError || categoriesError) {
+    return NextResponse.json({
+      transactions,
+      categories,
+    });
+  } catch (error) {
     return NextResponse.json(
-      { error: transactionsError?.message || categoriesError?.message },
+      { error: error instanceof Error ? error.message : 'Failed to load cache' },
       { status: 500 }
     );
   }
-
-  return NextResponse.json({
-    transactions: transactions || [],
-    categories: categories || [],
-  });
 }
 
 export async function POST(request: Request) {

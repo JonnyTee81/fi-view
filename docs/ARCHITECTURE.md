@@ -53,7 +53,9 @@ The GET route returns a successful `transactions`/`categories` payload only afte
 
 ## Synchronization contract requirements
 
-These are implementation-independent requirements. They do not approve generation-based persistence, transactional replacement, staging tables or any other database design.
+These are implementation-independent requirements. The approved persistence
+direction is recorded in [ADR 0001: immutable cache generations](decisions/0001-immutable-cache-generations.md);
+the requirements remain authoritative over its eventual implementation.
 
 The synchronization boundary must distinguish:
 
@@ -132,4 +134,7 @@ Introduce local persistence while retaining Supabase compatibility. The product 
 - The least-privilege Google OAuth scope and account-deletion contract.
 - How real Tiller portfolio balances will be sourced and how timezone/calendar rules will be represented.
 
-Generation-based persistence and transactional replacement remain candidates for satisfying these requirements; neither is an approved implementation in this contract.
+Immutable generations with atomic promotion are the approved architecture
+direction. Production implementation remains future work and must satisfy the
+requirements above, including cross-process reader protection, bounded
+retention, durable stale-writer protection and Auth/RLS verification.

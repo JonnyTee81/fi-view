@@ -26,9 +26,13 @@ regenerates it before resetting the database. Production schema and migration
 files are not modified by this environment.
 
 The safety suite covers foreign-resource collisions, unsafe bindings, teardown
-planning and temporary-asset cleanup. The SQL test covers pgTAP policy,
-uniqueness, zero-dollar records, required fields, genuine multi-table rollback
-and a committed control. The Vitest suite covers all 36 table/operation/
+planning and temporary-asset cleanup. The SQL tests cover pgTAP policy,
+uniqueness, zero-dollar records, required fields, genuine multi-table rollback,
+and a separate authenticated transaction that is committed and verified from
+another database session. A savepoint rollback restores mutations within the
+same transaction; it is distinct from the committed control. Failed pgTAP
+assertions raise through `finish(true)` and are also validated as TAP before
+the integration command can continue. The Vitest suite covers all 36 table/operation/
 principal authorization combinations with two disposable users and an
 anonymous client.
 

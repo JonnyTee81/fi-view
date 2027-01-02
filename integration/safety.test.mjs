@@ -3,6 +3,7 @@ import test from 'node:test';
 import { access, mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { buildTeardownPlan, isConfirmedMissingResource, teardown } from './cli.mjs';
 import {
   assertLoopbackBindings, assertOwnedComposeContainer, assertOwnedComposeNetwork, assertOwnedComposeProject, assertOwnedComposeVolume,
   assertOwnedTempMarker, cleanupOwnedTempAsset, networkName, ownerLabel, ownerValue, projectId, serviceImages, volumeName,
@@ -36,6 +37,38 @@ test('does not produce a destructive plan for invalid resources or already remov
   assert.equal(destructiveCalls, 0);
   assert.throws(() => { assertDestructivePlan({ containers: [], network: undefined, volume: undefined }); destructiveCalls += 1; });
   assert.equal(destructiveCalls, 0);
+});
+test('teardown is a no-op only when all owned resources and state are absent', async () => {
+  let destructiveCalls = 0;
+  await teardown(false, {
+    loadState: async () => null,
+    composeServices: () => [],
+    maybeInspect: () => null,
+    dockerCompose: () => { destructiveCalls += 1; },
+  });
+  assert.equal(destructiveCalls, 0);
+  assert.deepEqual(buildTeardownPlan({ state: null, members: [], network: null, volume: null, removeVolume: true }), { noOp: true, removeState: false });
+});
+test('teardown rejects orphan resources and inspection failures before Compose down', async () => {
+  let destructiveCalls = 0;
+  await assert.rejects(teardown(true, {
+    loadState: async () => null,
+    composeServices: () => [],
+    maybeInspect: (kind) => kind === 'network' ? resources().network : null,
+    dockerCompose: () => { destructiveCalls += 1; },
+  }), /without ownership state/);
+  await assert.rejects(teardown(true, {
+    loadState: async () => state,
+    composeServices: () => [],
+    maybeInspect: () => { throw Object.assign(new Error('daemon unavailable'), { status: 1, stderr: 'permission denied' }); },
+    dockerCompose: () => { destructiveCalls += 1; },
+  }), /daemon unavailable/);
+  assert.equal(destructiveCalls, 0);
+  assert.equal(isConfirmedMissingResource({ status: 1, stderr: 'Error: No such object: absent' }, 'network'), true);
+  assert.equal(isConfirmedMissingResource({ status: 1, stderr: 'permission denied' }, 'network'), false);
+});
+test('teardown rejects duplicate service membership through the lifecycle plan', () => {
+  assert.throws(() => buildTeardownPlan({ state, members: [...resources().containers, container('db')], network: resources().network, volume: resources().volume, removeVolume: true }), /count|duplicate|unexpected/);
 });
 test('rejects unsafe bindings and accepts only loopback bindings', () => {
   assert.throws(() => assertLoopbackBindings({ HostConfig: { PortBindings: { '5432/tcp': [{ HostIp: '0.0.0.0' }] } } }), /unsafe/);

@@ -107,5 +107,5 @@ SELECT is((SELECT count(*)::integer FROM user_settings), 0, 'anonymous client ca
 SELECT is((SELECT count(*)::integer FROM cached_transactions), 0, 'anonymous client cannot read transactions');
 SELECT is((SELECT count(*)::integer FROM cached_categories), 0, 'anonymous client cannot read categories');
 
-SELECT * FROM finish();
+SELECT * FROM finish(true);
 ROLLBACK;

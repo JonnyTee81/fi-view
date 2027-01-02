@@ -1,0 +1,2 @@
+# Runtime ownership state and disposable local TLS assets.
+.runtime/

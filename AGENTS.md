@@ -45,6 +45,29 @@ covering edge cases and preserving prior valid data on failure. Critical
 browser journeys should be verified with Playwright once browser-test
 infrastructure exists.
 
+## Local Supabase integration tests
+
+Issue #10 provides a synthetic-only Supabase stack under `integration/` using
+project-scoped Docker Compose, pinned ARM64-compatible images, a unique project
+ID, a dedicated Docker network, and localhost-only published ports. The harness
+rejects non-local API endpoints and never reads application environment files.
+
+Run `npm run test:integration:safety` before
+`npm run supabase:integration:start`, then
+`npm run supabase:integration:reset`,
+`npm run test:integration:supabase`, then
+`npm run supabase:integration:stop`. Use
+`npm run supabase:integration:remove` only to remove this dedicated test
+project and its data volume. The integration command runs pgTAP and
+authenticated `supabase-js` tests with two disposable users and an anonymous
+client, separately from `npm test`, typecheck, CI, and Vercel.
+
+The reset command derives the test migration from `supabase/schema.sql` and
+all tracked migrations. Future schema changes enter this environment by
+changing those source files and regenerating/resetting; production schema and
+migrations are not modified by the test harness. Do not connect the harness to
+hosted Supabase.
+
 ## Data, privacy and scope
 
 Tiller is the authoritative financial record. VizFlow is read-only with respect to Tiller and Google Sheets: it visualizes, analyzes and recommends corrections; it must not write to either source or request write permissions. VizFlow may persist its own approved cache, reporting preferences, category mappings and exclusions.

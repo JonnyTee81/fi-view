@@ -1,0 +1,52 @@
+name: vizflow-issue10
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.12.0.012
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: postgres, JWT_SECRET: '${VIZFLOW_JWT_SECRET}', JWT_EXP: 3600 }
+    volumes: [db:/var/lib/postgresql/data, ./supabase/migrations:/schema:ro, ./compose/db-init/zz-vizflow-roles.sql:/docker-entrypoint-initdb.d/zz-vizflow-roles.sql:ro]
+    networks: [integration]
+    labels: { com.vizflow.integration.owner: issue-10 }
+    healthcheck: { test: [CMD-SHELL, pg_isready -U postgres -d postgres && PGPASSWORD=postgres psql -h 127.0.0.1 -U authenticator -d postgres -Atc 'select 1' >/dev/null && PGPASSWORD=postgres psql -h 127.0.0.1 -U supabase_auth_admin -d postgres -Atc 'select 1' >/dev/null], interval: 2s, timeout: 5s, retries: 60 }
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.200.0
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://127.0.0.1:55421
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:postgres@db:5432/postgres
+      GOTRUE_DB_NAMESPACE: auth
+      GOTRUE_SITE_URL: http://127.0.0.1:3000
+      GOTRUE_URI_ALLOW_LIST: http://127.0.0.1:3000
+      GOTRUE_DISABLE_SIGNUP: 'false'
+      GOTRUE_JWT_SECRET: '${VIZFLOW_JWT_SECRET}'
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_MAILER_AUTOCONFIRM: 'true'
+    networks: [integration]
+    labels: { com.vizflow.integration.owner: issue-10 }
+    healthcheck: { test: [CMD, wget, --no-verbose, --tries=1, --spider, http://localhost:9999/health], interval: 2s, timeout: 5s, retries: 30 }
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v16.8
+    depends_on: { db: { condition: service_healthy } }
+    environment: { PGRST_DB_URI: 'postgres://authenticator:postgres@db:5432/postgres', PGRST_DB_SCHEMAS: 'public,graphql_public', PGRST_DB_EXTRA_SEARCH_PATH: public, PGRST_DB_ANON_ROLE: anon, PGRST_JWT_SECRET: '${VIZFLOW_JWT_SECRET}', PGRST_DB_USE_LEGACY_GUCS: 'false', PGRST_APP_SETTINGS_JWT_SECRET: '${VIZFLOW_JWT_SECRET}', PGRST_APP_SETTINGS_JWT_EXP: 3600 }
+    networks: [integration]
+    labels: { com.vizflow.integration.owner: issue-10 }
+  kong:
+    image: public.ecr.aws/supabase/kong:2.8.1
+    depends_on: { auth: { condition: service_healthy }, rest: { condition: service_started } }
+    ports: [127.0.0.1:55421:8000]
+    environment: { KONG_DATABASE: 'off', KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml, KONG_DNS_ORDER: 'LAST,A,CNAME', KONG_PLUGINS: 'request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction', SUPABASE_ANON_KEY: '${VIZFLOW_ANON_KEY}', SUPABASE_SERVICE_KEY: '${VIZFLOW_SERVICE_KEY}' }
+    volumes: [./compose/kong.yml:/home/kong/temp.yml:ro]
+    entrypoint: [bash, -c, 'eval "echo \"$$(cat /home/kong/temp.yml)\"" > /home/kong/kong.yml && /docker-entrypoint.sh kong docker-start']
+    networks: [integration]
+    labels: { com.vizflow.integration.owner: issue-10 }
+    healthcheck: { test: [CMD, wget, --no-verbose, --tries=1, --spider, http://127.0.0.1:8000/auth/v1/health], interval: 2s, timeout: 5s, retries: 30 }
+volumes:
+  db: { name: vizflow-issue10-db, labels: { com.vizflow.integration.owner: issue-10 } }
+networks:
+  integration: { name: vizflow-issue10-network, labels: { com.vizflow.integration.owner: issue-10 } }

@@ -1,0 +1,6 @@
+{
+  "migrations": [
+    "add_last_sync_time.sql",
+    "add_missing_columns.sql"
+  ]
+}

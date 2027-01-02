@@ -7,6 +7,12 @@
     "build": "next build",
     "build:extension": "BUILD_TARGET=extension next build && node scripts/build-extension.js",
     "test": "vitest run",
+    "supabase:integration:start": "node integration/cli.mjs start",
+    "supabase:integration:reset": "node integration/cli.mjs reset",
+    "supabase:integration:stop": "node integration/cli.mjs stop",
+    "supabase:integration:remove": "node integration/cli.mjs remove",
+    "test:integration:supabase": "node integration/run-tests.mjs",
+    "test:integration:safety": "node --test integration/safety.test.mjs integration/pgTap.test.mjs",
     "typecheck": "tsc --noEmit",
     "start": "next start",
     "lint": "eslint"

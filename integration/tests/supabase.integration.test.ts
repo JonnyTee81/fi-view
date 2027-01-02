@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expectNoUnexpectedMutation, expectRlsDeniedOrFiltered } from './authorizationAssertions';
+import { cleanupOwnedFixtures, cleanupOwnedResources, combineTestAndCleanupFailure, registerSyntheticUser } from './syntheticCleanup';
 
 const url = process.env.SUPABASE_URL;
 const anonKey = process.env.ANON_KEY;
@@ -26,6 +27,7 @@ let first: SupabaseClient;
 let second: SupabaseClient;
 let firstUserId = '';
 let secondUserId = '';
+const syntheticUsers = new Set<string>();
 
 async function createTestClient(label: string) {
   const email = `vizflow-${label}-${Date.now()}@example.test`;
@@ -37,6 +39,7 @@ async function createTestClient(label: string) {
   }
   if (!created) throw new Error('Synthetic user creation did not return a response');
   if (created.error || !created.data.user) throw created.error ?? new Error('Missing synthetic user');
+  registerSyntheticUser(syntheticUsers, created.data.user.id);
   const client = createClient(integrationUrl, integrationAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const signedIn = await client.auth.signInWithPassword({ email, password });
   if (signedIn.error) throw signedIn.error;
@@ -62,7 +65,23 @@ function clientFor(principal: Principal) {
 }
 
 async function cleanupFixtures() {
-  for (const table of tables) await admin.from(table).delete().eq('user_id', firstUserId);
+  return cleanupOwnedFixtures(admin, firstUserId, tables);
+}
+
+async function runWithFixtureCleanup(operation: () => Promise<void>) {
+  let originalFailure: unknown;
+  try {
+    await operation();
+  } catch (error) {
+    originalFailure = error;
+  }
+  const cleanupErrors = await cleanupFixtures();
+  const failure = combineTestAndCleanupFailure(originalFailure, cleanupErrors);
+  if (failure) throw failure;
+}
+
+async function cleanupAllOwnedResources() {
+  return cleanupOwnedResources({ admin, fixtureClient: admin, userId: firstUserId, tables, users: syntheticUsers });
 }
 
 async function prepareFixture(testFixture: Fixture, operation: Operation) {
@@ -81,24 +100,29 @@ async function observe(testFixture: Fixture) {
 
 beforeAll(async () => {
   admin = createClient(integrationUrl, integrationServiceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const one = await createTestClient('one');
-  const two = await createTestClient('two');
-  first = one.client;
-  second = two.client;
-  firstUserId = one.userId;
-  secondUserId = two.userId;
-  expect((await first.auth.getUser()).data.user?.id).toBe(firstUserId);
-  expect((await second.auth.getUser()).data.user?.id).toBe(secondUserId);
+  try {
+    const one = await createTestClient('one');
+    first = one.client;
+    firstUserId = one.userId;
+    const two = await createTestClient('two');
+    second = two.client;
+    secondUserId = two.userId;
+    expect((await first.auth.getUser()).data.user?.id).toBe(firstUserId);
+    expect((await second.auth.getUser()).data.user?.id).toBe(secondUserId);
+  } catch (error) {
+    const cleanupErrors = await cleanupAllOwnedResources();
+    throw combineTestAndCleanupFailure(error, cleanupErrors);
+  }
 });
 
-afterEach(async () => cleanupFixtures());
 afterAll(async () => {
-  if (firstUserId) await admin.auth.admin.deleteUser(firstUserId);
-  if (secondUserId) await admin.auth.admin.deleteUser(secondUserId);
+  const cleanupErrors = await cleanupAllOwnedResources();
+  const failure = combineTestAndCleanupFailure(null, cleanupErrors);
+  if (failure) throw failure;
 });
 
 describe('local Supabase Auth, PostgREST and RLS authorization matrix', () => {
-  it.each(matrix)('$table $operation for $principal', async ({ table, operation, principal }) => {
+  it.each(matrix)('$table $operation for $principal', async ({ table, operation, principal }) => runWithFixtureCleanup(async () => {
     const testFixture = fixture(table, `${table}-${operation}-${principal}`);
     await prepareFixture(testFixture, operation);
     const client = clientFor(principal);
@@ -152,5 +176,5 @@ describe('local Supabase Auth, PostgREST and RLS authorization matrix', () => {
       expectRlsDeniedOrFiltered(response);
       expect(await observe(testFixture)).toHaveLength(1);
     }
-  });
+  }));
 });

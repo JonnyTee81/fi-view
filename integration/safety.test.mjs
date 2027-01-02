@@ -3,7 +3,7 @@ import test from 'node:test';
 import { access, mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildTeardownPlan, isConfirmedMissingResource, teardown } from './cli.mjs';
+import { buildTeardownPlan, isConfirmedMissingResource, start, teardown } from './cli.mjs';
 import {
   assertLoopbackBindings, assertOwnedComposeContainer, assertOwnedComposeNetwork, assertOwnedComposeProject, assertOwnedComposeVolume,
   assertOwnedTempMarker, cleanupOwnedTempAsset, networkName, ownerLabel, ownerValue, projectId, serviceImages, volumeName,
@@ -69,6 +69,69 @@ test('teardown rejects orphan resources and inspection failures before Compose d
 });
 test('teardown rejects duplicate service membership through the lifecycle plan', () => {
   assert.throws(() => buildTeardownPlan({ state, members: [...resources().containers, container('db')], network: resources().network, volume: resources().volume, removeVolume: true }), /count|duplicate|unexpected/);
+});
+test('startup accepts fresh installation and restart with a retained owned volume', async () => {
+  let upCalls = 0;
+  let saveCalls = 0;
+  const startWith = async (existingState, existingVolume) => start({
+    verifyResolvedCompose: async () => {},
+    loadState: async () => existingState,
+    composeServices: () => [],
+    maybeInspect: (kind) => kind === 'volume' ? existingVolume : null,
+    dockerCompose: () => { upCalls += 1; },
+    saveState: async () => { saveCalls += 1; },
+  });
+  await startWith(null, null);
+  await startWith(state, resources().volume);
+  assert.equal(upCalls, 2);
+  assert.equal(saveCalls, 2);
+});
+test('startup rejects missing or foreign recorded volumes before Compose up', async () => {
+  for (const existingVolume of [null, { ...resources().volume, Labels: { 'com.docker.compose.project': projectId, [ownerLabel]: 'foreign' } }]) {
+    let upCalls = 0;
+    await assert.rejects(start({
+      verifyResolvedCompose: async () => {},
+      loadState: async () => state,
+      composeServices: () => [],
+      maybeInspect: (kind) => kind === 'volume' ? existingVolume : null,
+      dockerCompose: () => { upCalls += 1; },
+      saveState: async () => {},
+    }), existingVolume ? /volume ownership/ : /Recorded integration volume/);
+    assert.equal(upCalls, 0);
+  }
+});
+test('startup rejects volume inspection failure before Compose up', async () => {
+  let upCalls = 0;
+  await assert.rejects(start({
+    verifyResolvedCompose: async () => {},
+    loadState: async () => state,
+    composeServices: () => [],
+    maybeInspect: (kind) => kind === 'volume' ? (() => { throw new Error('volume inspection unavailable'); })() : null,
+    dockerCompose: () => { upCalls += 1; },
+    saveState: async () => {},
+  }), /volume inspection unavailable/);
+  assert.equal(upCalls, 0);
+});
+test('explicit owned removal permits a subsequent fresh startup', async () => {
+  let currentState = state;
+  let present = resources();
+  const calls = [];
+  await teardown(true, {
+    loadState: async () => currentState,
+    composeServices: () => present.containers,
+    maybeInspect: (kind) => kind === 'network' ? present.network : kind === 'volume' ? present.volume : null,
+    dockerCompose: (args) => { calls.push(args); present = { containers: [], network: null, volume: null }; },
+    removeState: async () => { currentState = null; },
+  });
+  await start({
+    verifyResolvedCompose: async () => {},
+    loadState: async () => currentState,
+    composeServices: () => present.containers,
+    maybeInspect: (kind) => kind === 'network' ? present.network : kind === 'volume' ? present.volume : null,
+    dockerCompose: (args) => calls.push(args),
+    saveState: async () => {},
+  });
+  assert.deepEqual(calls, [['down', '--volumes'], ['up', '-d', '--wait']]);
 });
 test('rejects unsafe bindings and accepts only loopback bindings', () => {
   assert.throws(() => assertLoopbackBindings({ HostConfig: { PortBindings: { '5432/tcp': [{ HostIp: '0.0.0.0' }] } } }), /unsafe/);

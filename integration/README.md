@@ -26,7 +26,8 @@ regenerates it before resetting the database. Production schema and migration
 files are not modified by this environment.
 
 The safety suite covers foreign-resource collisions, unsafe bindings, teardown
-planning and temporary-asset cleanup. The SQL tests cover pgTAP policy,
+planning, startup volume recovery, pgTAP output validation and temporary-asset cleanup.
+The SQL tests cover pgTAP policy,
 uniqueness, zero-dollar records, required fields, genuine multi-table rollback,
 and a separate authenticated transaction that is committed and verified from
 another database session. A savepoint rollback restores mutations within the
